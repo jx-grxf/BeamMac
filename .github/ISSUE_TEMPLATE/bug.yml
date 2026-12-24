@@ -1,0 +1,65 @@
+name: Bug
+description: Something does not work. / Etwas funktioniert nicht.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        English or German, both are fine. The [troubleshooting page](https://github.com/jx-grxf/BeamMac/blob/main/docs/troubleshooting.md) covers the most common problems.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens?
+      description: What did you click, what did you expect and what happened instead? Screenshots help.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: BeamMac version
+      description: Menu BeamMac → About BeamMac
+      placeholder: 0.1.1
+    validations:
+      required: true
+  - type: input
+    id: mac
+    attributes:
+      label: Chip and memory
+      description: Apple menu → About This Mac
+      placeholder: MacBook Air, M4, 16 GB
+    validations:
+      required: true
+  - type: input
+    id: macos
+    attributes:
+      label: macOS version
+      placeholder: "27.2"
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where does it happen?
+      options:
+        - Setup
+        - Steam
+        - Starting the game
+        - In the game
+        - Controller
+        - Mods
+        - BeamMP
+        - Somewhere else
+    validations:
+      required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: Report from the app
+      description: Copy the report or the log from the maintenance page ("Wartung" → "Protokoll" in 0.1.1). Look through it first, it can contain your user name.
+      render: text
+  - type: checkboxes
+    id: mods
+    attributes:
+      label: Mods
+      options:
+        - label: It also happens without mods.
