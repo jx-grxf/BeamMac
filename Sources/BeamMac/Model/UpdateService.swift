@@ -38,7 +38,14 @@ final class UpdateService: NSObject {
   var installsUpdates: Bool { updater != nil }
 
   func start() {
-    lastCheck = UserDefaults.standard.object(forKey: "lastUpdateCheck") as? Date
+    let defaults = UserDefaults.standard
+    lastCheck = defaults.object(forKey: "lastUpdateCheck") as? Date
+    // Yesterday's answer still counts until the next check.
+    if lastCheck != nil, let tag = defaults.string(forKey: "latestRelease"),
+      let page = defaults.url(forKey: "latestReleasePage")
+    {
+      take(Release(tagName: tag, htmlUrl: page))
+    }
     let key = Bundle.main.object(forInfoDictionaryKey: "SUPublicEDKey") as? String ?? ""
     if !key.isEmpty {
       let controller = SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: self, userDriverDelegate: nil)
@@ -75,7 +82,14 @@ final class UpdateService: NSObject {
       return
     }
     lastCheck = .now
-    UserDefaults.standard.set(lastCheck, forKey: "lastUpdateCheck")
+    let defaults = UserDefaults.standard
+    defaults.set(lastCheck, forKey: "lastUpdateCheck")
+    defaults.set(release.tagName, forKey: "latestRelease")
+    defaults.set(release.htmlUrl, forKey: "latestReleasePage")
+    take(release)
+  }
+
+  private func take(_ release: Release) {
     let isNewer = Self.isNewer(release.tagName, than: Self.version)
     status = isNewer ? .available(version: release.version, page: release.htmlUrl) : .current
   }

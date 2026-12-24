@@ -23,7 +23,7 @@ A launcher that runs BeamNG.drive on Apple Silicon Macs. It installs Wine, the M
 
 **Setup**
 
-- A first-run window checks the Mac (Apple Silicon, Rosetta, free space), lists what it will download with sizes and licenses, and installs it with one click: Wine 10 from Sikarugir, DXMT, Apple's D3DMetal and Steam for Windows, about 265 MB.
+- The start window lists three steps: install Windows support (Wine 10 from Sikarugir, DXMT, Apple's D3DMetal and Steam for Windows, about 265 MB), log in to Steam, download the game. It checks Rosetta and free space first, and you pick the disk before anything is loaded.
 - After the Steam login it opens Steam's install dialog for BeamNG.drive and shows the download until the game is ready.
 - Everything lives in `~/Library/Application Support/BeamMac`, or on another disk if you pick one. Nothing goes to `/Applications` or `~/.wine`.
 
@@ -34,13 +34,14 @@ A launcher that runs BeamNG.drive on Apple Silicon Macs. It installs Wine, the M
 - Steam keeps running between drives and is only restarted when a setting needs a different environment.
 - Game updates show as a progress bar with the downloaded size; the drive button waits until Steam is done.
 - The game always starts with Direct3D 11, which the Metal layers translate, instead of probing Direct3D 12 first.
-- A second button starts the game with [BeamMP](https://beammp.com) for multiplayer servers. BeamMac downloads the official launcher from GitHub, checks its SHA-256, looks for updates at most once a day and starts it before the game, so the multiplayer mod finds it on port 4444.
+- With **Online** on, the same button starts [BeamMP](https://beammp.com) first, for multiplayer servers. BeamMac downloads the official launcher from GitHub, checks its SHA-256, looks for updates at most once a day and starts it before the game, so the multiplayer mod finds it on port 4444.
+- When something fails, the window names the reason and offers the fix. **Copy Report** puts versions, settings and the last messages on the clipboard, without your name or Steam account.
 
 **Graphics**
 
 - DXMT translates Direct3D 11 to Metal, upscales with MetalFX and paces frames through Metal. Apple's D3DMetal from the Game Porting Toolkit is one switch away.
 - The BeamMac Game Pack is on by default: MSync for Wine's synchronization, AVX for Rosetta, no Steam overlay, and at most two frames queued ahead of the GPU instead of three. Turned off, the game starts the way plain Wine would, for comparison.
-- Profiles (Smooth, Balanced, Pretty) set BeamNG's quality level, effects, traffic and the frame limit together; every value can also be changed on its own. Balanced holds 40 fps, a third of a 120 Hz display, so every frame stays on screen for the same time.
+- Profiles (Smooth, Balanced, Beautiful) set BeamNG's quality level, effects, traffic and the frame limit together; every value can also be changed on its own. Balanced and Beautiful are limited to 40 fps, a third of a 120 Hz display, so every frame stays on screen for the same time. On displays where 40 does not fit, the limit is 30.
 - Apple's Metal HUD shows frame rate, frame time and GPU memory in the game with one switch.
 - The resolution follows the display the game opens on, and the MetalFX factor follows its backing scale.
 - Steam's overlay is kept out of the game, since it hooks every frame.
@@ -53,7 +54,15 @@ A launcher that runs BeamNG.drive on Apple Silicon Macs. It installs Wine, the M
 
 **Mods**
 
-- Lists the ZIPs in BeamNG's mod folder, adds new ones by drag and drop and moves removed ones to the Trash.
+- Lists the ZIPs in BeamNG's mod folder, including those from the game's own mod browser. Mods can be turned off without deleting them, added by drag and drop and moved to the Trash.
+- Marks ZIPs that were cut off while downloading.
+
+**Everything else**
+
+- One small window for driving, and a full one with mods and controllers. ⇧⌘M switches between them, and Settings has a choice which one opens.
+- English and German, light and dark. Both follow the system unless you pick one.
+- Settings show what takes how much space, back up and restore saves, move the game to another disk and remove everything.
+- After an update of Wine or DXMT you can go back to the version before.
 
 ## Install
 
@@ -109,9 +118,12 @@ bin/wine winecfg                   # any Wine command inside the prefix
 script/build_and_run.sh            # build dist/BeamMac.app and open it
 script/build_and_run.sh install    # copy it to ~/Applications
 script/build_and_run.sh release    # standalone bundle and dist/BeamMac-<version>.dmg
+script/sync_strings.sh             # collect new texts into the string catalog
+script/shots.sh <directory>        # pictures of every state, with sample data
+swift test
 ```
 
-SwiftUI, Swift Package Manager, no Xcode project. The app bundles `bin/`, `lib/` and `config/` in its resources. CI lints the scripts with ShellCheck and builds the DMG on every push; a `v*` tag publishes a release. With the secrets of the `release` environment set (`script/set_signing_secrets.sh`), release builds are signed with a Developer ID and notarized; without them they are ad-hoc signed.
+SwiftUI, Swift Package Manager, no Xcode project. Building needs Xcode 26 or newer, whose tools compile the icon and the string catalog. The app bundles `bin/`, `lib/` and `config/` in its resources. CI lints the scripts with ShellCheck and builds the DMG on every push; a `v*` tag publishes a release. With the secrets of the `release` environment set (`script/set_signing_secrets.sh`), release builds are signed with a Developer ID and notarized; without them they are ad-hoc signed. With `BEAMMAC_SPARKLE_PUBLIC_KEY` set, the app installs updates through Sparkle; without it, it only links to the latest release.
 
 ## License
 

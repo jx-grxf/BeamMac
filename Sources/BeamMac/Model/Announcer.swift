@@ -43,18 +43,30 @@ final class Announcer {
     Task { _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) }
   }
 
+  // Two functions instead of tuples: the compiler collects no strings from those.
+  private static func title(of message: Message) -> LocalizedStringResource {
+    switch message {
+    case .gameReady: "BeamNG.drive is ready"
+    case .gameUpdated: "BeamNG.drive is up to date"
+    case .loginNeeded: "Log in to Steam"
+    case .setupStopped: "Setup stopped"
+    }
+  }
+
+  private static func body(of message: Message) -> LocalizedStringResource {
+    switch message {
+    case .gameReady: "The download is done. You can drive now."
+    case .gameUpdated: "The update is installed. You can drive now."
+    case .loginNeeded: "BeamMac continues on its own afterwards."
+    case .setupStopped: "Open BeamMac to see why and try again."
+    }
+  }
+
   private static func post(_ message: Message) async {
     guard Bundle.main.bundleIdentifier != nil else { return }
     let content = UNMutableNotificationContent()
-    let (title, body): (LocalizedStringResource, LocalizedStringResource) =
-      switch message {
-      case .gameReady: ("BeamNG.drive is ready", "The download is done. You can drive now.")
-      case .gameUpdated: ("BeamNG.drive is up to date", "The update is installed. You can drive now.")
-      case .loginNeeded: ("Log in to Steam", "BeamMac continues on its own afterwards.")
-      case .setupStopped: ("Setup stopped", "Open BeamMac to see why and try again.")
-      }
-    content.title = String(localized: title)
-    content.body = String(localized: body)
+    content.title = String(localized: title(of: message))
+    content.body = String(localized: body(of: message))
     content.sound = .default
     try? await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "stage", content: content, trigger: nil))
   }

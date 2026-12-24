@@ -70,6 +70,16 @@ struct GamePreset: Equatable, Sendable {
   var trafficOnLoad = false
   var trafficCars: Int
   var parkedCars: Int
+
+  func differences(from other: GamePreset) -> Int {
+    [
+      frameLimit != other.frameLimit, quality != other.quality, ambientOcclusion != other.ambientOcclusion,
+      depthOfField != other.depthOfField, motionBlur != other.motionBlur,
+      screenSpaceShadows != other.screenSpaceShadows, mirrors != other.mirrors, reflections != other.reflections,
+      grassDensity != other.grassDensity, renderScale != other.renderScale, trafficOnLoad != other.trafficOnLoad,
+      trafficCars != other.trafficCars, parkedCars != other.parkedCars,
+    ].filter { $0 }.count
+  }
 }
 
 /// BeamNG's own quality presets; the values behind them come from the game's
@@ -187,6 +197,21 @@ final class GameSettings {
     parkedCars = preset.parkedCars
     self.profile = profile
     save()
+  }
+
+  private var current: GamePreset {
+    GamePreset(
+      frameLimit: 0, quality: quality, ambientOcclusion: ambientOcclusion, depthOfField: depthOfField,
+      motionBlur: motionBlur, screenSpaceShadows: screenSpaceShadows, mirrors: mirrors, reflections: reflections,
+      grassDensity: grassDensity, renderScale: renderScale, trafficOnLoad: trafficOnLoad, trafficCars: trafficCars,
+      parkedCars: parkedCars)
+  }
+
+  func changedCount(from profile: Profile, frameLimit: Int) -> Int {
+    guard let preset = profile.preset(refreshRate: Self.refreshRate) else { return 0 }
+    var now = current
+    now.frameLimit = frameLimit
+    return now.differences(from: preset) + (displayMode == .borderless ? 0 : 1)
   }
 
   /// Call when a value outside this class that belongs to a profile changes.

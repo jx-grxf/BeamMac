@@ -157,6 +157,12 @@ final class ScriptRunner {
     }
   }
 
+  #if DEBUG
+    func setSample(progress: ScriptProgress?, status: ScriptMessage?, failure: ScriptMessage?) {
+      (self.progress, statusMessage, self.failure) = (progress, status, failure)
+    }
+  #endif
+
   private func flushPartialLine() {
     let rest = partialLine
     partialLine.removeAll()

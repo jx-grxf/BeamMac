@@ -95,8 +95,13 @@ struct BeamMacHome: Equatable {
     while !FileManager.default.fileExists(atPath: url.path), url.pathComponents.count > 1 {
       url = url.deletingLastPathComponent()
     }
-    let values = try? url.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
-    return values?.volumeAvailableCapacityForImportantUsage
+    guard
+      let values = try? url.resourceValues(forKeys: [
+        .volumeAvailableCapacityForImportantUsageKey, .volumeAvailableCapacityKey,
+      ])
+    else { return nil }
+    // External disks report 0 for the first one.
+    return max(values.volumeAvailableCapacityForImportantUsage ?? 0, Int64(values.volumeAvailableCapacity ?? 0))
   }
 
   var engineInstalled: Bool { exists("engines/BeamNG.app/Contents/MacOS/wine") }

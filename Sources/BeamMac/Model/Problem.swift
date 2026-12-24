@@ -26,11 +26,11 @@ struct Problem {
     case .launchNotSetUp, .launchBackendMissing: "Some files are missing"
     case .beammpUnreachable, .beammpVersion, .beammpChecksum, .beammpNoPort: "BeamMP didn’t start"
     case .settingsUnreadable: "The game’s settings are damaged"
-    case .uninstallFailed: "Not everything could be removed"
+    case .uninstallFailed, .uninstallNotOurs: "Not everything could be removed"
     case .launchAlreadyStarting, .launchUnanswered, .launchFailed, .launchNoGame, .launchUnknownOption,
       .launchUnknownUpscaler:
       "BeamNG.drive didn’t start"
-    case .scriptExit, .scriptStart, nil: "Something went wrong"
+    case .scriptExit, .scriptStart, .measureGameRunning, .measureNothing, nil: "Something went wrong"
     }
   }
 
@@ -47,7 +47,7 @@ struct Problem {
   /// Nil where trying again makes no sense.
   func retry(_ facts: Facts, stage: Stage) -> Situation? {
     switch failure.error {
-    case .setupUnsupportedMac, .uninstallFailed: return nil
+    case .setupUnsupportedMac, .uninstallFailed, .uninstallNotOurs: return nil
     case .setupRosettaMissing:
       return Situation(.yourTurn(.installRosetta), "Install Rosetta", "Apple’s translator for Intel programs", symbol: "arrow.down")
     case .setupDiskSpace, .setupNotWritable, .downloadWrite:
