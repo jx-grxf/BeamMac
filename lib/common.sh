@@ -85,73 +85,52 @@ engine_dir() {
 wine_bin() { echo "$(engine_dir "$1")/MacOS/wine"; }
 wineserver_bin() { echo "$(engine_dir "$1")/MacOS/wineserver"; }
 steam_dir() { echo "$PREFIX/drive_c/Program Files (x86)/Steam"; }
-steam_exe() { echo "$(steam_dir)/steam.exe"; }
-
-# pgrep takes a regex; paths like "Program Files (x86)" need escaping.
-regex_escape() { printf '%s' "$1" | sed 's/[][\\.*^$()+?{}|]/\\&/g'; }
-
-steam_running() { pgrep -qf "$(regex_escape "$(steam_exe)")"; }
-
-HANDOFF_TIMEOUT=30
-LOGIN_TIMEOUT=120
-
-# Steam sets ActiveUser once an account is logged in and clears it on quit.
-# Reading it through reg.exe sees the live value; user.reg lags behind.
-steam_logged_in() {
-  local value
-  value="$(run_wine "$BACKEND" reg query 'HKCU\Software\Valve\Steam\ActiveProcess' /v ActiveUser 2>/dev/null)" || return 1
-  [[ "$value" =~ REG_DWORD[[:space:]]*0x0*[1-9a-f] ]]
+# The installer writes Steam.exe, the client's own update steam.exe. That only
+# matters on a disk that tells the two apart.
+steam_exe() {
+  local dir; dir="$(steam_dir)"
+  if [[ ! -f "$dir/steam.exe" && -f "$dir/Steam.exe" ]]; then echo "$dir/Steam.exe"; else echo "$dir/steam.exe"; fi
 }
 
-wait_for_steam_login() {
-  local start=$SECONDS
-  steam_logged_in && return 0
-  log steam.waiting-login "Waiting for the Steam login" "Warte, bis Steam angemeldet ist"
-  while (( SECONDS - start < LOGIN_TIMEOUT )); do
-    steam_running || return 1
-    sleep 2
-    steam_logged_in && return 0
-  done
-  return 1
+# One file per kind of work ("setup", "launch", "stop") holds the pid of the
+# script doing it, so two of them never touch the same files or start two Steams.
+lock_file() { echo "$BEAMMAC_HOME/$1.pid"; }
+
+lock_owner() {
+  local pid
+  pid="$(cat "$(lock_file "$1")" 2>/dev/null || true)"
+  [[ "$pid" =~ ^[0-9]+$ && "$pid" != "$$" ]] || return 1
+  # The pid may belong to something else after a crash or a reboot.
+  [[ "$(ps -o command= -p "$pid" 2>/dev/null || true)" == *bash*bin/* ]] || return 1
+  echo "$pid"
 }
 
-# Steam's bootstrapper checks for client updates on every start, and under Wine
-# that first request hangs for a 60 s timeout. steam.cfg turns the check off;
-# once a week a start runs without it so the client stays current.
-STEAM_UPDATE_DAYS=7
+lock_held() { lock_owner "$1" >/dev/null; }
 
-prepare_steam_bootstrap() {
-  local cfg marker="$DATA/steam-updated"
-  cfg="$(steam_dir)/steam.cfg"
-  if [[ "${1:-}" == force || ! -f "$marker" || -n "$(find "$marker" -mtime +"$STEAM_UPDATE_DAYS" 2>/dev/null)" ]]; then
-    rm -f "$cfg"
-    touch "$marker"
-    log steam.checking-updates "Steam checks for updates this time" "Steam sucht diesmal nach Updates"
-  else
-    printf 'BootStrapperInhibitAll=enable\nBootStrapperForceSelfUpdate=disable\n' >"$cfg"
-  fi
+take_lock() {
+  mkdir -p "$BEAMMAC_HOME"
+  echo $$ >"$(lock_file "$1")"
+  HELD_LOCKS+=" $1"
+  trap 'release_locks' EXIT
 }
 
-# Steam Input off for BeamNG, set while Steam is not running because Steam
-# rewrites localconfig.vdf when it quits. With it on, Steam takes PlayStation
-# controllers for itself and hands them over through the overlay, which under
-# Wine never reaches the game.
-configure_steam_app() {
-  local f
-  for f in "$(steam_dir)"/userdata/*/config/localconfig.vdf; do
-    [[ -f "$f" ]] || continue
-    awk -v app="$BEAMNG_APPID" '
-      BEGIN { t5 = "\t\t\t\t\t"; t6 = t5 "\t" }
-      !inblk && $0 == t5 "\"" app "\"" { header = 1; print; next }
-      header && $0 == t5 "{" { header = 0; inblk = 1; print; next }
-      inblk && index($0, t6 "\"UseSteamControllerConfig\"") == 1 { next }
-      inblk && $0 == t5 "}" {
-        print t6 "\"UseSteamControllerConfig\"\t\t\"0\""
-        inblk = 0
-      }
-      { print }
-    ' "$f" >"$f.beammac" && mv "$f.beammac" "$f"
-  done
+# end_script <lock>: ends the script holding a lock and what it is waiting for.
+# The script goes first, or it would report its child's end as a failure.
+end_script() {
+  local pid children child
+  pid="$(lock_owner "$1")" || return 1
+  children="$(ps -axo ppid=,pid= | awk -v root="$pid" '
+    { parent[$2] = $1 }
+    END { for (p in parent) for (q = parent[p]; q > 1; q = parent[q]) if (q == root) { print p; break } }')"
+  kill -TERM "$pid" 2>/dev/null || true
+  for child in $children; do kill -TERM "$child" 2>/dev/null || true; done
+  rm -f "$(lock_file "$1")"
+}
+
+HELD_LOCKS=""
+release_locks() {
+  local name
+  for name in $HELD_LOCKS; do rm -f "$(lock_file "$name")"; done
 }
 
 # steam.exe runs straight from the engine bundle and would sit in the Dock as

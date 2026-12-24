@@ -1,31 +1,88 @@
 #!/usr/bin/env bash
-# Usage: bin/stop   ends Steam, BeamNG and the wineserver
+# Usage: bin/stop [--force]   ends BeamNG, Steam and the wineserver
+# Steam uploads the saves to its cloud after the game ends. Killing it before
+# that leads to the "cloud conflict" dialog on the next start, so it gets the
+# time it needs. --force is for a Steam that no longer answers.
 source "$(dirname "$0")/../lib/common.sh"
+source "$ROOT/lib/steam.sh"
+
+force=""
+[[ "${1:-}" == --force ]] && force=1
+
+while lock_held stop; do sleep 0.5; done
+take_lock stop
+# A start that is still waiting would take the end for a crash and bring Steam
+# back. bin/beamng itself calls this script to restart Steam.
+if [[ "$(lock_owner launch || true)" != "$PPID" ]]; then end_script launch || true; fi
 
 # A Wine process whose server died keeps spinning on a full core, and neither
 # wineserver -k nor SIGTERM reaches it. Its working directory still points
 # into the prefix.
 kill_orphans() {
-  local pid cwd found=""
+  local pid found=""
   for pid in $(pgrep -f '^[A-Z]:\\' || true); do
-    cwd="$(lsof -a -p "$pid" -d cwd -Fn 2>/dev/null | sed -n 's/^n//p' || true)"
-    [[ "$cwd" == "$PREFIX"* ]] || continue
+    in_prefix "$pid" || continue
     kill -9 "$pid" 2>/dev/null && found=1
   done
   [[ -n "$found" ]] && log stop.orphans "Ended stuck Wine processes" "Hängende Wine-Prozesse beendet"
   return 0
 }
 
-# Wine starts its server as lib/wine/../../bin/wineserver, so match the
-# engines folder instead of the canonical binary path.
-if ! pgrep -qf "$(regex_escape "$ENGINES")/.*wineserver"; then
+# wait_gone <variable> <seconds>: until steam_scan no longer finds the process.
+wait_gone() {
+  local start=$SECONDS
+  while true; do
+    steam_scan
+    [[ -z "${!1}" ]] && return 0
+    (( SECONDS - start < $2 )) || return 1
+    sleep 0.5
+  done
+}
+
+end_game() {
+  [[ -n "$GAME_PID$LAUNCHER_PID" ]] || return 0
+  log stop.game "Closing BeamNG" "Beende BeamNG"
+  run_wine "$BACKEND" taskkill /IM BeamNG.drive.x64.exe /IM BeamNG.drive.exe >/dev/null 2>&1 || true
+  if ! wait_gone GAME_PID "$STEAM_LIMIT_GAME_EXIT"; then
+    run_wine "$BACKEND" taskkill /F /IM BeamNG.drive.x64.exe >/dev/null 2>&1 || true
+    wait_gone GAME_PID 5 || true
+  fi
+}
+
+end_steam() {
+  steam_scan
+  [[ -n "$STEAM_PID" ]] || return 0
+  log stop.steam "Closing Steam" "Beende Steam"
+  local since start=$SECONDS
+  since="$(stamp)"
+  HANDOFF_LIMIT=10 hand_to_steam -shutdown || true
+  while true; do
+    if wait_gone STEAM_PID 2; then return 0; fi
+    if (( SECONDS - start < STEAM_LIMIT_CLOUD )) && steam_uploading "$since"; then
+      [[ -n "${uploading:-}" ]] || log stop.cloud "Steam is saving to the cloud" "Steam speichert noch in die Cloud"
+      uploading=1
+    elif (( SECONDS - start >= STEAM_LIMIT_SHUTDOWN )); then
+      log stop.forced "Steam does not answer, ending it" "Steam antwortet nicht, wird beendet"
+      return 0
+    fi
+  done
+}
+
+steam_scan
+if [[ -z "$SERVER_PID$STEAM_PID" ]]; then
   kill_orphans
   log stop.nothing "Nothing to stop" "Nichts zu beenden"
   exit 0
 fi
 
+if [[ -z "$force" ]]; then
+  end_game
+  end_steam
+fi
 wine_env dxmt
 "$(wineserver_bin dxmt)" -k 2>/dev/null || true
 "$(wineserver_bin dxmt)" -w 2>/dev/null || true
+steam_scan
+[[ -n "$STEAM_PID" ]] && kill -9 "$STEAM_PID" 2>/dev/null
 kill_orphans
 log stop.done "Stopped" "Gestoppt"

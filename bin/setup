@@ -6,7 +6,6 @@ source "$(dirname "$0")/../lib/common.sh"
 STEPS=6
 # The parts take 3 GB with their downloads; the game is Steam's business.
 REQUIRED_GB=4
-LOCK="$BEAMMAC_HOME/setup.pid"
 
 # Without this a failing cp or tar would end the script without a word.
 set -E
@@ -43,15 +42,13 @@ check_space() {
 
 # The app does not end a running setup when it quits; a second one would write
 # into the same files.
-take_lock() {
+claim_setup() {
   local other
-  other="$(cat "$LOCK" 2>/dev/null || true)"
-  if [[ "$other" =~ ^[0-9]+$ ]] && [[ "$(ps -o command= -p "$other" 2>/dev/null || true)" == *bin/setup* ]]; then
+  if other="$(lock_owner setup)"; then
     die setup.already-running "Another setup is still running. Wait until it is done." \
       "Es läuft schon eine Einrichtung. Warte, bis sie fertig ist." "pid=$other"
   fi
-  echo $$ >"$LOCK"
-  trap 'rm -f "$LOCK"' EXIT
+  take_lock setup
 }
 
 # unpack <archive> <directory> [tar arguments]: extracts into a fresh directory.
@@ -351,7 +348,7 @@ create_prefix() {
 }
 
 check_mac
-take_lock
+claim_setup
 check_space
 install_engine
 step prefix 4 "$STEPS" "Creating the Windows environment" "Windows-Umgebung anlegen"

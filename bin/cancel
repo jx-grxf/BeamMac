@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Usage: bin/cancel   ends a running setup or start; Steam and the game stay as they are
+source "$(dirname "$0")/../lib/common.sh"
+
+end_script launch || true
+if end_script setup; then
+  # Wine programs do not belong to the script's children.
+  "$(wineserver_bin dxmt)" -k 2>/dev/null || true
+fi
+log cancel.done "Cancelled" "Abgebrochen"
