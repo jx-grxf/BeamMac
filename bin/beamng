@@ -15,9 +15,9 @@ while [[ $# -gt 0 ]]; do
     --wined3d) BACKEND=wined3d ;;
     --dxmt) BACKEND=dxmt ;;
     --hud) export BEAMNG_HUD=1 ;;
-    --upscaler) UPSCALER="${2:?--upscaler braucht game, metalfx oder off}"; shift ;;
+    --upscaler) UPSCALER="${2:-}"; [[ $# -gt 1 ]] && shift ;;
     --no-metalfx) UPSCALER=off ;;
-    --scale) SCALE="${2:?--scale braucht den Faktor des Displays}"; shift ;;
+    --scale) SCALE="${2:-}"; [[ $# -gt 1 ]] && shift ;;
     --stock) PACK=0; UPSCALER=off ;;
     --multiplayer) multiplayer=1 ;;
     # Starts Steam if needed and brings its window up; a running client
@@ -29,12 +29,16 @@ while [[ $# -gt 0 ]]; do
     # Starts Steam in the tray so it is logged in by the time the game starts.
     --background) steam_only=1; steam_args=(-silent) ;;
     -h|--help) sed -n '2p' "$0"; exit 0 ;;
-    *) die "unbekannte Option: $1" ;;
+    *) die launch.unknown-option "Unknown option: $1" "Unbekannte Option: $1" "option=$1" ;;
   esac
   shift
 done
 
-[[ -f "$(steam_exe)" ]] || die "Steam fehlt. Erst bin/setup ausführen."
+[[ -f "$(steam_exe)" ]] || die launch.not-set-up \
+  "Steam is missing. Run the setup first (bin/setup)." "Steam fehlt. Führ erst die Einrichtung aus (bin/setup)."
+[[ -x "$(wine_bin "$BACKEND")" ]] || die launch.backend-missing \
+  "The $BACKEND backend is not installed. Run the setup again or choose DXMT." \
+  "Das Backend $BACKEND ist nicht installiert. Führ die Einrichtung noch einmal aus oder nimm DXMT." "backend=$BACKEND"
 # bin/beammp reads these; whoever starts the wineserver first decides MSync for it.
 export BEAMNG_BACKEND="$BACKEND" BEAMNG_UPSCALER="$UPSCALER" BEAMNG_PACK="$PACK" BEAMNG_SCALE="$SCALE"
 mkdir -p "$DATA/logs"
@@ -42,7 +46,8 @@ update_engine_bundles
 case "$UPSCALER" in
   metalfx) set_game_retina n ;;
   game|off) set_game_retina y ;;
-  *) die "unbekannte Hochskalierung: $UPSCALER" ;;
+  *) die launch.unknown-upscaler "--upscaler takes game, metalfx or off, not \"$UPSCALER\"" \
+    "--upscaler nimmt game, metalfx oder off, nicht \"$UPSCALER\"" "upscaler=$UPSCALER" ;;
 esac
 set_steam_retina
 
@@ -68,13 +73,13 @@ hand_off() {
 }
 
 if [[ -z "$update_steam" ]] && steam_running && [[ -n "$steam_only" || "$(cat "$session_file" 2>/dev/null)" == "$session" ]]; then
-  log "Steam läuft schon"
+  log steam.running "Steam is already running" "Steam läuft schon"
   if [[ -z "$steam_only" ]] && ! wait_for_steam_login; then
-    log "Steam meldet sich nicht an, starte neu"
+    log steam.restart-login "Steam does not log in, restarting it" "Steam meldet sich nicht an, starte neu"
   else
     [[ -n "$multiplayer" ]] && "$(dirname "$0")/beammp" start
     hand_off ${steam_args[@]+"${steam_args[@]}"} && exit 0
-    log "Steam hat den Start nicht angenommen, starte neu"
+    log steam.restart-handoff "Steam did not take the launch, restarting it" "Steam hat den Start nicht angenommen, starte neu"
   fi
 fi
 
@@ -86,8 +91,9 @@ echo "$session" >"$session_file"
 # The launcher lives in the same wineserver, so it starts after the restart.
 [[ -n "$multiplayer" ]] && "$(dirname "$0")/beammp" start
 
-log "Starte Steam (Backend: $BACKEND, HUD: ${BEAMNG_HUD:-0}, Hochskalierung: $UPSCALER, Game Pack: $PACK)"
+details="Backend: $BACKEND, HUD: ${BEAMNG_HUD:-0}, Upscaler: $UPSCALER, Game Pack: $PACK"
+log steam.starting "Starting Steam ($details)" "Starte Steam ($details)" "backend=$BACKEND"
 # Steam runs in Retina mode and would draw at half size without this.
 run_wine "$BACKEND" "$(steam_exe)" -forcedesktopscaling "$SCALE" ${steam_args[@]+"${steam_args[@]}"} >"$DATA/logs/steam.log" 2>&1 &
 disown
-log "Log: $DATA/logs/steam.log"
+log steam.log "Log: $DATA/logs/steam.log" "Log: $DATA/logs/steam.log" "path=$DATA/logs/steam.log"
