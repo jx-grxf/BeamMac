@@ -199,7 +199,7 @@ extension Situation {
         verb: "Choose Disk", headline: "Not enough space")
     case .welcome:
       self.init(
-        .yourTurn(.setUp), "Set Up BeamNG.drive", "Downloads \(Self.bytes(265_000_000)), then opens Steam",
+        .yourTurn(.setUp), "Set Up BeamNG.drive", "Downloads about 265 MB, then opens Steam",
         symbol: "arrow.down", verb: "Set Up", headline: "Not set up yet")
     case .installing:
       self.init(.working(facts.progress?.fraction), "Installing Windows support", Self.setupDetail(facts))

@@ -1218,12 +1218,12 @@
         }
       }
     },
-    "Downloads %@, then opens Steam": {
+    "Downloads about 265 MB, then opens Steam": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lädt %@ und öffnet dann Steam"
+            "value": "Lädt rund 265 MB und öffnet dann Steam"
           }
         }
       }

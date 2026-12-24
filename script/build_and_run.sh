@@ -30,7 +30,7 @@ cp "$BIN_PATH/$APP_NAME" "$APP_BUNDLE/Contents/MacOS/$APP_NAME"
 BINARY="$APP_BUNDLE/Contents/MacOS/$APP_NAME"
 SPARKLE="$APP_BUNDLE/Contents/Frameworks/Sparkle.framework"
 cp -R "$BIN_PATH/Sparkle.framework" "$SPARKLE"
-if ! otool -l "$BINARY" | grep -q '@executable_path/../Frameworks'; then
+if [[ "$(otool -l "$BINARY")" != *'@executable_path/../Frameworks'* ]]; then
   install_name_tool -add_rpath '@executable_path/../Frameworks' "$BINARY"
 fi
 # swift build stamps the deployment target as the SDK version, and macOS keeps
