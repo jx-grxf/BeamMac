@@ -17,14 +17,6 @@ enum Backend: String, CaseIterable, Identifiable {
     }
   }
 
-  var caption: String {
-    switch self {
-    case .dxmt: "Direct3D 11 direkt auf Metal, mit MetalFX-Hochskalierung und Metal-Frame-Pacing."
-    case .d3dmetal: "Apples Übersetzung aus dem Game Porting Toolkit. Gut zum Vergleichen."
-    case .wined3d: "Wines OpenGL-Weg. Deutlich langsamer, nur zur Fehlersuche."
-    }
-  }
-
   var flag: String { "--\(rawValue)" }
 
   /// WineD3D stays available from the terminal for debugging; in the app it
@@ -41,19 +33,19 @@ enum Upscaler: String, CaseIterable, Identifiable {
 
   var id: String { rawValue }
 
-  var title: String {
+  var title: LocalizedStringResource {
     switch self {
     case .game: "BeamNG"
     case .metalFX: "MetalFX"
-    case .off: "Aus"
+    case .off: "Off"
     }
   }
 
-  var caption: String {
+  var caption: LocalizedStringResource {
     switch self {
-    case .game: "Menüs und Schrift in voller Auflösung, nur die 3D-Welt wird hochgerechnet. Schärfstes Bild."
-    case .metalFX: "Das ganze Bild wird hochgerechnet, auch die Schrift. Etwas weicher, aber am sparsamsten."
-    case .off: "Kein Hochskalieren. BeamNG rendert in Punkten, macOS streckt das Bild auf das Display."
+    case .game: "Only the 3D world is scaled up. Menus and text stay sharp."
+    case .metalFX: "The whole picture is scaled up, text included. Softer, and the least work for the Mac."
+    case .off: "Every pixel is drawn. Sharp, and by far the slowest."
     }
   }
 
@@ -80,13 +72,10 @@ final class LaunchSettings {
   /// Off starts the game the way Wine alone would, so the pack can be measured.
   var gamePack: Bool { didSet { save() } }
 
-  // 40 fps is a third of a 120 Hz panel: every frame stays up for exactly three
-  // refreshes, where an uncapped 45-50 fps alternates two and three.
   static let frameLimits = [0, 30, 40, 60, 120]
 
-  /// The highest limit that divides the panel's refresh rate and that a
-  /// CPU-bound BeamNG under Rosetta holds with traffic.
-  static var steadyFrameLimit: Int { GameSettings.refreshRate % 40 == 0 ? 40 : 30 }
+  /// Without the pack bin/beamng starts with `--stock`, which means no upscaling.
+  var effectiveUpscaler: Upscaler { gamePack ? upscaler : .off }
 
   /// DXMT multiplies the game's resolution by this factor. The game renders at
   /// the screen size in points, so the backing scale lands on the panel's pixels.
@@ -122,7 +111,7 @@ final class LaunchSettings {
   }
 
   func writeDXMTConfig(to url: URL) throws {
-    var lines = ["# Von BeamMac geschrieben. Änderungen in der App vornehmen."]
+    var lines = ["# Written by BeamMac. Change these values in the app."]
     lines.append("dxgi.handleAltTab = True")
     if gamePack {
       if frameLimit > 0 { lines.append("d3d11.preferredMaxFrameRate = \(frameLimit)") }
@@ -134,6 +123,19 @@ final class LaunchSettings {
     }
     try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
     try (lines.joined(separator: "\n") + "\n").write(to: url, atomically: true, encoding: .utf8)
+  }
+
+  func useRecommended() {
+    backend = .dxmt
+    metalHUD = false
+    upscaler = .game
+    lowLatency = true
+    gamePack = true
+  }
+
+  /// How many values of this page differ from the recommended ones.
+  var changedCount: Int {
+    [backend != .dxmt, metalHUD, upscaler != .game, !lowLatency, !gamePack].filter { $0 }.count
   }
 
   private func save() {
