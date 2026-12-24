@@ -1,0 +1,2458 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "": {
+      "shouldTranslate": false
+    },
+    "%@ free, about 70 GB needed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ frei, rund 70 GB nötig"
+          }
+        }
+      }
+    },
+    "%@ of %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ von %2$@"
+          }
+        }
+      }
+    },
+    "%@ used, %@ free": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ belegt, %2$@ frei"
+          }
+        }
+      }
+    },
+    "%@, %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@, %2$@"
+          }
+        }
+      },
+      "shouldTranslate": false
+    },
+    "%@, multiplayer with BeamMP": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, online mit BeamMP"
+          }
+        }
+      }
+    },
+    "%@, up to %lld fps": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, bis %2$lld fps"
+          }
+        }
+      }
+    },
+    "%lld mods": {
+      "localizations": {
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Mod"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Mods"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld mod"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld mods"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "30 fps": {
+      "shouldTranslate": false
+    },
+    "40 fps": {
+      "shouldTranslate": false
+    },
+    "5 cars": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5 Autos"
+          }
+        }
+      }
+    },
+    "60 fps": {
+      "shouldTranslate": false
+    },
+    "A limit your Mac can hold looks smoother than a higher one it misses.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Limit, das dein Mac hält, wirkt flüssiger als ein höheres, das er verfehlt."
+          }
+        }
+      }
+    },
+    "A notification when the download is done or an update has finished.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine Mitteilung, wenn der Download oder ein Update fertig ist."
+          }
+        }
+      }
+    },
+    "About": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Über"
+          }
+        }
+      }
+    },
+    "About 265 MB": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rund 265 MB"
+          }
+        }
+      }
+    },
+    "About 55 GB": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rund 55 GB"
+          }
+        }
+      }
+    },
+    "About 55 GB, through Steam. You need to own the game there.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rund 55 GB über Steam. Das Spiel muss dir dort gehören."
+          }
+        }
+      }
+    },
+    "Add Mod": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mod hinzufügen"
+          }
+        }
+      }
+    },
+    "Adds depth to gaps and interiors.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gibt Spalten und Innenräumen mehr Tiefe."
+          }
+        }
+      }
+    },
+    "Advanced": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erweitert"
+          }
+        }
+      }
+    },
+    "Apple’s Metal HUD shows fps and frame times in the game.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apples Metal-HUD zeigt im Spiel fps und Bildzeiten."
+          }
+        }
+      }
+    },
+    "Back Up…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sichern …"
+          }
+        }
+      }
+    },
+    "Background blur": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unscharfer Hintergrund"
+          }
+        }
+      }
+    },
+    "Balanced": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausgewogen"
+          }
+        }
+      }
+    },
+    "Battery at %@. Works in the game without setup.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Akku bei %@. Geht im Spiel ohne Einrichten."
+          }
+        }
+      }
+    },
+    "BeamMac builds on": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BeamMac baut auf"
+          }
+        }
+      }
+    },
+    "BeamMac is an unofficial project, not affiliated with BeamNG GmbH, Valve or Apple. BeamNG.drive® is a trademark of BeamNG GmbH.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BeamMac ist ein inoffizielles Projekt und gehört nicht zu BeamNG GmbH, Valve oder Apple. BeamNG.drive® ist eine Marke der BeamNG GmbH."
+          }
+        }
+      }
+    },
+    "BeamMac sets this color whenever the controller connects.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BeamMac setzt die Farbe bei jedem Verbinden."
+          }
+        }
+      }
+    },
+    "BeamMac, Wine, DXMT and BeamMP": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BeamMac, Wine, DXMT und BeamMP"
+          }
+        }
+      }
+    },
+    "BeamNG": {
+      "shouldTranslate": false
+    },
+    "BeamNG keeps text sharp. MetalFX is faster and softer.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit BeamNG bleibt Schrift scharf. MetalFX ist schneller und weicher."
+          }
+        }
+      }
+    },
+    "BeamNG.drive": {
+      "shouldTranslate": false
+    },
+    "BeamNG.drive didn’t start": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BeamNG.drive ist nicht gestartet"
+          }
+        }
+      }
+    },
+    "BeamNG.drive is made for Windows. BeamMac installs what it needs to run here and keeps it in one folder.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BeamNG.drive ist für Windows gemacht. BeamMac installiert, was es hier zum Laufen braucht, und hält alles in einem Ordner."
+          }
+        }
+      }
+    },
+    "BeamNG.drive is on its way": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BeamNG.drive ist unterwegs"
+          }
+        }
+      }
+    },
+    "BeamNG.drive is running": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BeamNG.drive läuft"
+          }
+        }
+      }
+    },
+    "BeamNG.drive needs about 70 GB. %@ has %@ free.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BeamNG.drive braucht rund 70 GB. Auf %1$@ sind %2$@ frei."
+          }
+        }
+      }
+    },
+    "BeamNG.drive, from your Steam account": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BeamNG.drive aus deinem Steam-Konto"
+          }
+        }
+      }
+    },
+    "Beautiful": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schön"
+          }
+        }
+      }
+    },
+    "Blurs the distance in menus and photo cameras.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeichnet die Ferne in Menüs und Fotokameras weich."
+          }
+        }
+      }
+    },
+    "Borderless": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Randlos"
+          }
+        }
+      }
+    },
+    "Borderless fills the screen and lets you switch apps quickly.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Randlos füllt den Bildschirm, und du wechselst schnell zu anderen Apps."
+          }
+        }
+      }
+    },
+    "Builds Wine for the Mac": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Baut Wine für den Mac"
+          }
+        }
+      }
+    },
+    "Buy the game on Steam": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spiel bei Steam kaufen"
+          }
+        }
+      }
+    },
+    "Changes here apply at the next start": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Änderungen gelten ab dem nächsten Start"
+          }
+        }
+      }
+    },
+    "Changes here apply at the next start.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Änderungen gelten ab dem nächsten Start."
+          }
+        }
+      }
+    },
+    "Change…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ändern …"
+          }
+        }
+      }
+    },
+    "Check Now": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jetzt suchen"
+          }
+        }
+      }
+    },
+    "Choose Another Disk": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Andere Festplatte wählen"
+          }
+        }
+      }
+    },
+    "Choose Disk": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Festplatte wählen"
+          }
+        }
+      }
+    },
+    "Clear": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leeren"
+          }
+        }
+      }
+    },
+    "Clearing it helps with picture errors. The next drive stutters at first.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leeren hilft bei Bildfehlern. Die nächste Fahrt ruckelt am Anfang."
+          }
+        }
+      }
+    },
+    "Connected": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbunden"
+          }
+        }
+      }
+    },
+    "Controllers": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Controller"
+          }
+        }
+      }
+    },
+    "Controls": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Steuerung"
+          }
+        }
+      }
+    },
+    "Copied": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopiert"
+          }
+        }
+      }
+    },
+    "Copy Report": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bericht kopieren"
+          }
+        }
+      }
+    },
+    "D3DMetal": {
+      "shouldTranslate": false
+    },
+    "DXMT": {
+      "shouldTranslate": false
+    },
+    "Darker corners": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dunklere Ecken"
+          }
+        }
+      }
+    },
+    "Deletes the game, Steam and Windows support from this Mac.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Löscht das Spiel, Steam und die Windows-Umgebung von diesem Mac."
+          }
+        }
+      }
+    },
+    "Deutsch": {
+      "shouldTranslate": false
+    },
+    "Display": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anzeige"
+          }
+        }
+      }
+    },
+    "Done": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fertig"
+          }
+        }
+      }
+    },
+    "Download": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laden"
+          }
+        }
+      }
+    },
+    "Download BeamNG.drive": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BeamNG.drive laden"
+          }
+        }
+      }
+    },
+    "Downloading": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lädt"
+          }
+        }
+      }
+    },
+    "Downloading BeamNG.drive": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BeamNG.drive wird geladen"
+          }
+        }
+      }
+    },
+    "Downloads %@, then opens Steam": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lädt %@ und öffnet dann Steam"
+          }
+        }
+      }
+    },
+    "Downloads missing parts again. Your game, mods and saves stay.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lädt fehlende Teile neu. Spiel, Mods und Spielstände bleiben."
+          }
+        }
+      }
+    },
+    "Drive": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fahren"
+          }
+        }
+      }
+    },
+    "Drive BeamNG on your Mac": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BeamNG auf dem Mac fahren"
+          }
+        }
+      }
+    },
+    "Drive starts the BeamMP launcher first, so you can join multiplayer servers.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„Fahren“ startet zuerst den BeamMP-Launcher, damit du auf Multiplayer-Server kommst."
+          }
+        }
+      }
+    },
+    "Drive with W A S D": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit W A S D fahren"
+          }
+        }
+      }
+    },
+    "Drive works right after opening BeamMac, even while Steam is still starting.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„Fahren“ klappt gleich nach dem Öffnen, auch wenn Steam noch startet."
+          }
+        }
+      }
+    },
+    "Driving": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fahrt"
+          }
+        }
+      }
+    },
+    "Drop ZIP files on the window to add mods.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ZIP-Dateien aufs Fenster ziehen, um Mods hinzuzufügen."
+          }
+        }
+      }
+    },
+    "Effects": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Effekte"
+          }
+        }
+      }
+    },
+    "Engine": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Engine"
+          }
+        }
+      }
+    },
+    "English": {
+      "shouldTranslate": false
+    },
+    "Estimated for your %@ with %@. Busy maps and mods can be slower.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geschätzt für dein %1$@ mit %2$@. Volle Karten und Mods bremsen."
+          }
+        }
+      }
+    },
+    "Every one is fully simulated. Fewer cars mean more fps.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jedes wird voll simuliert. Weniger Autos bringen mehr fps."
+          }
+        }
+      }
+    },
+    "Everything is set up as recommended for your %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alles steht so, wie es für dein %@ empfohlen ist."
+          }
+        }
+      }
+    },
+    "Everything is up to date": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alles ist aktuell"
+          }
+        }
+      }
+    },
+    "Everything lands in one folder. You can move or remove it later in Settings.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alles landet in einem Ordner. In den Einstellungen kannst du ihn später verschieben oder entfernen."
+          }
+        }
+      }
+    },
+    "Faster": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schneller"
+          }
+        }
+      }
+    },
+    "Fine shadows where cars touch the road.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Feine Schatten dort, wo Autos die Straße berühren."
+          }
+        }
+      }
+    },
+    "Finished parts are kept": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was schon geladen ist, bleibt"
+          }
+        }
+      }
+    },
+    "Follows your Mac unless you pick one. BeamMac restarts to switch.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Folgt deinem Mac, außer du wählst eine aus. Zum Wechseln startet BeamMac neu."
+          }
+        }
+      }
+    },
+    "Frame rate": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bildrate"
+          }
+        }
+      }
+    },
+    "Frame rate limit": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bildraten-Limit"
+          }
+        }
+      }
+    },
+    "Full Screen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vollbild"
+          }
+        }
+      }
+    },
+    "Game": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spiel"
+          }
+        }
+      }
+    },
+    "General": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allgemein"
+          }
+        }
+      }
+    },
+    "Get Help": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hilfe"
+          }
+        }
+      }
+    },
+    "Get Steam ready when BeamMac opens": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Steam beim Öffnen von BeamMac vorbereiten"
+          }
+        }
+      }
+    },
+    "Getting your Mac ready": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Mac wird vorbereitet"
+          }
+        }
+      }
+    },
+    "Go Back": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zurückgehen"
+          }
+        }
+      }
+    },
+    "Go back to the previous version": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zur vorigen Version zurück"
+          }
+        }
+      }
+    },
+    "Graphics": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grafik"
+          }
+        }
+      }
+    },
+    "Graphics translation": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grafik-Übersetzung"
+          }
+        }
+      }
+    },
+    "Help": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hilfe"
+          }
+        }
+      }
+    },
+    "High": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoch"
+          }
+        }
+      }
+    },
+    "High graphics with mirrors, reflections and traffic.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hohe Grafik mit Spiegeln, Reflexionen und Verkehr."
+          }
+        }
+      }
+    },
+    "How should it look?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wie soll es aussehen?"
+          }
+        }
+      }
+    },
+    "In the Steam window": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Im Steam-Fenster"
+          }
+        }
+      }
+    },
+    "Install Windows support": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Windows-Umgebung installieren"
+          }
+        }
+      }
+    },
+    "Installing": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installiert"
+          }
+        }
+      }
+    },
+    "Installing Windows support": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Windows-Umgebung wird installiert"
+          }
+        }
+      }
+    },
+    "Language": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprache"
+          }
+        }
+      }
+    },
+    "Light bar": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lichtleiste"
+          }
+        }
+      }
+    },
+    "Live reflections": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Live-Reflexionen"
+          }
+        }
+      }
+    },
+    "Location": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speicherort"
+          }
+        }
+      }
+    },
+    "Log In to Steam": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bei Steam anmelden"
+          }
+        }
+      }
+    },
+    "Log in there with the account that owns BeamNG.drive. BeamMac continues on its own.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Melde dich dort mit dem Konto an, dem BeamNG.drive gehört. BeamMac macht dann von selbst weiter."
+          }
+        }
+      }
+    },
+    "Log in to Steam": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bei Steam anmelden"
+          }
+        }
+      }
+    },
+    "Look": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aussehen"
+          }
+        }
+      }
+    },
+    "MSync, AVX and a shorter frame queue. Turn off to compare with plain Wine.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MSync, AVX und weniger vorausberechnete Bilder. Zum Vergleich mit reinem Wine ausschalten."
+          }
+        }
+      }
+    },
+    "Made by Johannes Grof": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Von Johannes Grof"
+          }
+        }
+      }
+    },
+    "Menus always stay sharp.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menüs bleiben immer scharf."
+          }
+        }
+      }
+    },
+    "MetalFX": {
+      "shouldTranslate": false
+    },
+    "Mirrors": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spiegel"
+          }
+        }
+      }
+    },
+    "Mods": {
+      "shouldTranslate": false
+    },
+    "Motion blur": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bewegungsunschärfe"
+          }
+        }
+      }
+    },
+    "Move the game to another disk if this one gets full.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verschiebe das Spiel auf eine andere Festplatte, wenn diese voll wird."
+          }
+        }
+      }
+    },
+    "Move…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verschieben …"
+          }
+        }
+      }
+    },
+    "Moving cars": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fahrende Autos"
+          }
+        }
+      }
+    },
+    "Multiplayer for BeamNG.drive": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Multiplayer für BeamNG.drive"
+          }
+        }
+      }
+    },
+    "Never while you are driving. If a new version doesn’t start, BeamMac goes back to the last one.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie, während du fährst. Startet eine neue Version nicht, nimmt BeamMac wieder die letzte."
+          }
+        }
+      }
+    },
+    "No": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nein"
+          }
+        }
+      }
+    },
+    "No limit": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein Limit"
+          }
+        }
+      }
+    },
+    "None": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keiner"
+          }
+        }
+      }
+    },
+    "Normal": {
+      "shouldTranslate": false
+    },
+    "Normal graphics with soft shadows, no mirrors.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Normale Grafik mit weichen Schatten, ohne Spiegel."
+          }
+        }
+      }
+    },
+    "Not enough space": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zu wenig Platz"
+          }
+        }
+      }
+    },
+    "Not set up yet": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch nicht eingerichtet"
+          }
+        }
+      }
+    },
+    "Now the game itself": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jetzt das Spiel selbst"
+          }
+        }
+      }
+    },
+    "Off": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aus"
+          }
+        }
+      }
+    },
+    "On the road": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf der Straße"
+          }
+        }
+      }
+    },
+    "On your Mac": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf deinem Mac"
+          }
+        }
+      }
+    },
+    "One file with your saves, cars and key bindings.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine Datei mit Spielständen, Autos und Tastenbelegung."
+          }
+        }
+      }
+    },
+    "Online": {
+      "shouldTranslate": false
+    },
+    "Open": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffnen"
+          }
+        }
+      }
+    },
+    "Opens winecfg for BeamMac’s Windows folder.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffnet winecfg für den Windows-Ordner von BeamMac."
+          }
+        }
+      }
+    },
+    "Or free up space and come back": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oder Platz schaffen und wiederkommen"
+          }
+        }
+      }
+    },
+    "Otherwise you turn it on in the game’s menu.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sonst schaltest du ihn im Spielmenü ein."
+          }
+        }
+      }
+    },
+    "Paint and glass reflect what is around you. Costs a lot of speed.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lack und Glas spiegeln die Umgebung. Kostet viel Tempo."
+          }
+        }
+      }
+    },
+    "Parked cars": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geparkte Autos"
+          }
+        }
+      }
+    },
+    "Performance overlay": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leistungsanzeige"
+          }
+        }
+      }
+    },
+    "Pick one. You can change it before every drive.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Such dir eins aus. Du kannst es vor jeder Fahrt ändern."
+          }
+        }
+      }
+    },
+    "Picture": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bild"
+          }
+        }
+      }
+    },
+    "Play on multiplayer servers with BeamMP": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit BeamMP auf Multiplayer-Servern fahren"
+          }
+        }
+      }
+    },
+    "Play online with BeamMP": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Online mit BeamMP fahren"
+          }
+        }
+      }
+    },
+    "Quick response": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schnelle Reaktion"
+          }
+        }
+      }
+    },
+    "Quit BeamNG.drive?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BeamNG.drive beenden?"
+          }
+        }
+      }
+    },
+    "Quit Game": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spiel beenden"
+          }
+        }
+      }
+    },
+    "Quit Game…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spiel beenden …"
+          }
+        }
+      }
+    },
+    "Ready to drive": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bereit zum Fahren"
+          }
+        }
+      }
+    },
+    "Recommended settings": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empfohlene Einstellungen"
+          }
+        }
+      }
+    },
+    "Reflections": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reflexionen"
+          }
+        }
+      }
+    },
+    "Remove everything": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alles entfernen"
+          }
+        }
+      }
+    },
+    "Repair": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reparieren"
+          }
+        }
+      }
+    },
+    "Repair installation": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installation reparieren"
+          }
+        }
+      }
+    },
+    "Report": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bericht"
+          }
+        }
+      }
+    },
+    "Restart Steam": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Steam neu starten"
+          }
+        }
+      }
+    },
+    "Restart Steam and Try Again": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Steam neu starten und erneut versuchen"
+          }
+        }
+      }
+    },
+    "Restore…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zurückholen …"
+          }
+        }
+      }
+    },
+    "Runs Windows programs on other systems": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Führt Windows-Programme auf anderen Systemen aus"
+          }
+        }
+      }
+    },
+    "Runs the game’s Intel code on your Mac.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Führt den Intel-Code des Spiels auf deinem Mac aus."
+          }
+        }
+      }
+    },
+    "Saves and settings": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spielstände und Einstellungen"
+          }
+        }
+      }
+    },
+    "Set Up": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einrichten"
+          }
+        }
+      }
+    },
+    "Set Up BeamNG.drive": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BeamNG.drive einrichten"
+          }
+        }
+      }
+    },
+    "Settings": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einstellungen"
+          }
+        }
+      }
+    },
+    "Setup can’t start yet": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einrichten geht noch nicht"
+          }
+        }
+      }
+    },
+    "Setup stopped": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einrichten abgebrochen"
+          }
+        }
+      }
+    },
+    "Shader cache": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shader-Cache"
+          }
+        }
+      }
+    },
+    "Sharper": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schärfer"
+          }
+        }
+      }
+    },
+    "Sharpness": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schärfe"
+          }
+        }
+      }
+    },
+    "Should run evenly almost everywhere": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dürfte fast überall gleichmäßig laufen"
+          }
+        }
+      }
+    },
+    "Should run evenly on most maps": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dürfte auf den meisten Karten gleichmäßig laufen"
+          }
+        }
+      }
+    },
+    "Show Log": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Protokoll zeigen"
+          }
+        }
+      }
+    },
+    "Show Steam": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Steam zeigen"
+          }
+        }
+      }
+    },
+    "Show in Finder": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Im Finder zeigen"
+          }
+        }
+      }
+    },
+    "Show in the menu bar": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In der Menüleiste zeigen"
+          }
+        }
+      }
+    },
+    "Show what is behind you. Draws the scene a second time, so it costs speed.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeigen, was hinter dir ist. Das Bild wird dafür zweimal gezeichnet und kostet Tempo."
+          }
+        }
+      }
+    },
+    "Simple": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einfach"
+          }
+        }
+      }
+    },
+    "Simple graphics, no mirrors, no traffic.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einfache Grafik, ohne Spiegel und Verkehr."
+          }
+        }
+      }
+    },
+    "Smears fast movement. Hides stutter, softens the picture.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verwischt schnelle Bewegungen. Versteckt Ruckler, macht das Bild weicher."
+          }
+        }
+      }
+    },
+    "Smooth": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flüssig"
+          }
+        }
+      }
+    },
+    "Soft shadows": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weiche Schatten"
+          }
+        }
+      }
+    },
+    "Source Code": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quellcode"
+          }
+        }
+      }
+    },
+    "Speed improvements": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mehr Tempo"
+          }
+        }
+      }
+    },
+    "Start and quit the game without opening this window.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spiel starten und beenden, ohne dieses Fenster zu öffnen."
+          }
+        }
+      }
+    },
+    "Starting": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Startet"
+          }
+        }
+      }
+    },
+    "Starting BeamNG.drive": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BeamNG.drive startet"
+          }
+        }
+      }
+    },
+    "Steam and Windows support": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Steam und die Windows-Umgebung"
+          }
+        }
+      }
+    },
+    "Steam and what it needs to run on a Mac. About 265 MB.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Steam und was es am Mac zum Laufen braucht. Rund 265 MB."
+          }
+        }
+      }
+    },
+    "Steam asks where to put it. The suggestion is fine.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Steam fragt nach dem Ort. Der Vorschlag passt."
+          }
+        }
+      }
+    },
+    "Steam didn’t accept the start within 30 seconds. It has probably stopped responding.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Steam hat den Start 30 Sekunden lang nicht angenommen. Wahrscheinlich reagiert es nicht mehr."
+          }
+        }
+      }
+    },
+    "Steam downloads it to this Mac. You need to own BeamNG.drive there.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Steam lädt es auf diesen Mac. BeamNG.drive muss dir dort gehören."
+          }
+        }
+      }
+    },
+    "Steam is open": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Steam ist offen"
+          }
+        }
+      }
+    },
+    "Steam is ready": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Steam ist bereit"
+          }
+        }
+      }
+    },
+    "Steam login": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Steam-Anmeldung"
+          }
+        }
+      }
+    },
+    "Steam needs a restart": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Steam braucht einen Neustart"
+          }
+        }
+      }
+    },
+    "Steering and throttle reach the screen sooner.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lenken und Gas kommen früher auf dem Bildschirm an."
+          }
+        }
+      }
+    },
+    "Step %lld of %lld: Downloading graphics files": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schritt %1$lld von %2$lld: Grafikdateien laden"
+          }
+        }
+      }
+    },
+    "Stopped": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abgebrochen"
+          }
+        }
+      }
+    },
+    "Storage": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speicher"
+          }
+        }
+      }
+    },
+    "System": {
+      "shouldTranslate": false
+    },
+    "Takes about a minute": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dauert rund eine Minute"
+          }
+        }
+      }
+    },
+    "Tell me when the game is ready": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sag mir, wenn das Spiel bereit ist"
+          }
+        }
+      }
+    },
+    "The ZIP file is damaged. Download it again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die ZIP-Datei ist beschädigt. Lade sie noch einmal."
+          }
+        }
+      }
+    },
+    "The arrow keys keep working.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Pfeiltasten gehen weiterhin."
+          }
+        }
+      }
+    },
+    "The download stopped": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Download ist abgebrochen"
+          }
+        }
+      }
+    },
+    "The game has its own name in the Dock and can use Game Mode.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Spiel steht mit eigenem Namen im Dock und kann den Spielmodus nutzen."
+          }
+        }
+      }
+    },
+    "The game then starts sooner after you click Drive.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nach dem Klick auf „Fahren“ startet das Spiel dann schneller."
+          }
+        }
+      }
+    },
+    "The internet connection dropped while BeamMac was downloading the graphics files.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Internetverbindung war weg, während BeamMac die Grafikdateien geladen hat."
+          }
+        }
+      }
+    },
+    "This takes a few minutes. Steam opens afterwards, and you log in there.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das dauert ein paar Minuten. Danach öffnet sich Steam, und du meldest dich dort an."
+          }
+        }
+      }
+    },
+    "Traffic": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verkehr"
+          }
+        }
+      }
+    },
+    "Traffic from the start": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verkehr von Anfang an"
+          }
+        }
+      }
+    },
+    "Try Again": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erneut versuchen"
+          }
+        }
+      }
+    },
+    "Turning off W A S D keeps the keys you set up in the game.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schaltest du W A S D aus, bleiben deine Tasten aus dem Spiel erhalten."
+          }
+        }
+      }
+    },
+    "Turns Direct3D 11 into Metal, by 3Shain": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Übersetzt Direct3D 11 in Metal, von 3Shain"
+          }
+        }
+      }
+    },
+    "Turns the game’s Direct3D into Metal. Try D3DMetal if you see picture errors.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Übersetzt Direct3D in Metal. Bei Bildfehlern D3DMetal probieren."
+          }
+        }
+      }
+    },
+    "Uninstall…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deinstallieren …"
+          }
+        }
+      }
+    },
+    "Up to %lld fps": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bis %lld fps"
+          }
+        }
+      }
+    },
+    "Update automatically": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatisch aktualisieren"
+          }
+        }
+      }
+    },
+    "Updates": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Updates"
+          }
+        }
+      }
+    },
+    "Upscaling": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hochskalierung"
+          }
+        }
+      }
+    },
+    "Use Recommended": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empfohlene verwenden"
+          }
+        }
+      }
+    },
+    "Use the Wine and DXMT from before the last update.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wine und DXMT von vor dem letzten Update nehmen."
+          }
+        }
+      }
+    },
+    "Version %@": {
+      "shouldTranslate": false
+    },
+    "Versions, settings and the last messages. Nothing from your Steam account.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Versionen, Einstellungen und die letzten Meldungen. Nichts aus deinem Steam-Konto."
+          }
+        }
+      }
+    },
+    "Waiting for Steam to sign you in": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wartet, bis Steam dich angemeldet hat"
+          }
+        }
+      }
+    },
+    "Waiting for your Steam login": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wartet auf deine Steam-Anmeldung"
+          }
+        }
+      }
+    },
+    "Website": {
+      "shouldTranslate": false
+    },
+    "What’s new": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was ist neu"
+          }
+        }
+      }
+    },
+    "Will probably slow down in towns and traffic": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird in Städten und im Verkehr wohl langsamer"
+          }
+        }
+      }
+    },
+    "Window": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fenster"
+          }
+        }
+      }
+    },
+    "Windows support": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Windows-Umgebung"
+          }
+        }
+      }
+    },
+    "Wine configuration": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wine-Konfiguration"
+          }
+        }
+      }
+    },
+    "With your own account. Your password goes to Steam, not to BeamMac.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit deinem eigenen Konto. Dein Passwort geht an Steam, nicht an BeamMac."
+          }
+        }
+      }
+    },
+    "Working mirrors": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Echte Rückspiegel"
+          }
+        }
+      }
+    },
+    "Works in the game without setup. You can change the buttons in the game’s options.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geht im Spiel ohne Einrichten. Die Tasten änderst du in den Optionen des Spiels."
+          }
+        }
+      }
+    },
+    "Yes": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ja"
+          }
+        }
+      }
+    },
+    "You can keep using your Mac. BeamMac tells you when you can drive.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du kannst am Mac weiterarbeiten. BeamMac sagt dir, wenn du fahren kannst."
+          }
+        }
+      }
+    },
+    "You changed %lld settings. This sets them back for your %@.": {
+      "localizations": {
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Du hast %lld Einstellung geändert. Das setzt sie für dein %@ zurück."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Du hast %lld Einstellungen geändert. Das setzt sie für dein %@ zurück."
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "You changed %lld setting. This sets it back for your %@."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "You changed %lld settings. This sets them back for your %@."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Your current drive ends. Anything you have not saved in the game is lost.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die laufende Fahrt endet. Was du im Spiel nicht gespeichert hast, ist weg."
+          }
+        }
+      }
+    },
+    "Your game": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Spiel"
+          }
+        }
+      }
+    },
+    "Your password goes to Steam, not to BeamMac.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Passwort geht an Steam, nicht an BeamMac."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}
