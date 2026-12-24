@@ -14,6 +14,11 @@ let package = Package(
     .executableTarget(
       name: "BeamMac",
       path: "Sources/BeamMac"
-    )
+    ),
+    .testTarget(
+      name: "BeamMacTests",
+      dependencies: ["BeamMac"],
+      path: "Tests/BeamMacTests"
+    ),
   ]
 )
