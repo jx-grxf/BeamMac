@@ -69,6 +69,7 @@ struct SteamStatus: Equatable, Sendable {
   /// Processes that may own one of Steam's windows, BeamNG's launcher included.
   var windowOwners: [pid_t] = []
   var beammpRunning = false
+  var gamePID: pid_t?
   /// The app brought a newer Wine or DXMT; `runSetup` installs it.
   var engineOutdated = false
 
@@ -85,7 +86,15 @@ struct SteamStatus: Equatable, Sendable {
     question = values["question"]
     windowOwners = "\(values["windows"] ?? "") \(values["launcher"] ?? "")".split(separator: " ").compactMap { pid_t($0) }
     beammpRunning = values["beammp"] != nil
+    gamePID = values["game"].flatMap { pid_t($0) }
     engineOutdated = values["engine"] == "outdated"
+  }
+
+  /// While the game runs nothing else changes, and asking costs CPU time that
+  /// belongs to the game; its process is enough.
+  static func read(home: BeamMacHome, last: SteamStatus) -> SteamStatus? {
+    if last.state == .running, let pid = last.gamePID, kill(pid, 0) == 0 { return last }
+    return read(home: home)
   }
 
   static func read(home: BeamMacHome) -> SteamStatus? {

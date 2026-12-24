@@ -259,6 +259,7 @@ report_state() {
   engine_outdated && fields+=("engine=outdated")
   [[ -n "$LAUNCHER_PID" ]] && fields+=("launcher=$LAUNCHER_PID")
   [[ -n "$BEAMMP_PID" ]] && fields+=("beammp=$BEAMMP_PID")
+  [[ -n "$GAME_PID" ]] && fields+=("game=$GAME_PID")
   emit state "$STEAM_STATE" "$text" "${fields[@]}"
 }
 

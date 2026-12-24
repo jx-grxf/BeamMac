@@ -71,7 +71,7 @@ final class AppModel {
       while !Task.isCancelled {
         await self?.refresh()
         await self?.superviseBackgroundStart()
-        try? await Task.sleep(for: .seconds(self?.gameRunning == true ? 10 : 3))
+        try? await Task.sleep(for: .seconds(self?.gameRunning == true ? 5 : 3))
       }
     }
   }
@@ -80,8 +80,9 @@ final class AppModel {
     lowPowerMode = ProcessInfo.processInfo.isLowPowerModeEnabled
     guard let home else { return }
     let measureCache = cacheMeasured.map { -$0.timeIntervalSinceNow > 30 } ?? true
+    let last = steam
     let state = await Task.detached {
-      let steam = SteamStatus.read(home: home)
+      let steam = SteamStatus.read(home: home, last: last)
       return (
         steam: steam,
         transfer: steam.map { $0.state != .off } == true ? SteamManifest.transfer(at: home.appManifest) : nil,
@@ -121,7 +122,13 @@ final class AppModel {
     await drive(multiplayer: true)
   }
 
-  func drive(multiplayer: Bool = false) async {
+  /// Opens BeamNG's own launcher with its renderer choice and safe mode, for a
+  /// game that does not start. Restarts Steam, and so does the next normal start.
+  func driveWithLauncher() async {
+    await drive(launcher: true)
+  }
+
+  func drive(multiplayer: Bool = false, launcher: Bool = false) async {
     guard let home else { return }
     do {
       try settings.writeDXMTConfig(to: home.dxmtConfig)
@@ -141,7 +148,7 @@ final class AppModel {
       return
     }
     // Returns once the game runs, or with the reason why it does not.
-    let arguments = settings.arguments + (multiplayer ? ["--multiplayer"] : [])
+    let arguments = settings.arguments + (multiplayer ? ["--multiplayer"] : []) + (launcher ? ["--launcher"] : [])
     let title = multiplayer ? "BeamNG mit BeamMP wird gestartet" : "BeamNG wird gestartet"
     await runner.run(title, script: home.script("beamng"), arguments: arguments, home: home.root)
     await refresh()
