@@ -63,8 +63,9 @@ mkdir -p "$DATA/logs"
 
 # The game inherits its environment from steam.exe, not from this script, so a
 # setting that lives there needs a new Steam. dxmt.conf does not: the game
-# reads it on every start.
-session="$BACKEND hud=${BEAMNG_HUD:-0} upscaler=$UPSCALER pack=$PACK scale=$SCALE launcher=$LAUNCHER frames=$log_frames"
+# reads it on every start. The scale is left out on purpose: it only sharpens
+# Steam's own windows, so another display is no reason to restart it.
+session="$BACKEND hud=${BEAMNG_HUD:-0} upscaler=$UPSCALER pack=$PACK launcher=$LAUNCHER frames=$log_frames"
 if [[ "$log_frames" == 1 ]]; then
   # The HUD does the logging, so it has to be on; nobody has to see it.
   [[ "${BEAMNG_HUD:-0}" == 1 ]] || export MTL_HUD_OPACITY=0

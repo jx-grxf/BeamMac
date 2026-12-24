@@ -68,6 +68,7 @@ struct ModsPlace: View {
         Button("Turn Off All") { set(library.mods, on: false) }.disabled(isLocked)
         Divider()
         Button("Show in Finder") { if let folder = library.folder { model.reveal(folder) } }
+        Button("Reload") { Task { await model.reloadMods() } }
       } label: {
         Text("All Mods")
       }

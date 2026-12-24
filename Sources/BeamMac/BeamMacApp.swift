@@ -83,7 +83,7 @@ struct BeamMacCommands: Commands {
     }
     CommandMenu("Game") {
       Button("Drive") { Task { await model.drive() } }
-        .keyboardShortcut("r")
+        .keyboardShortcut("d")
         .disabled(model.stage != .ready)
       Toggle("Play Online with BeamMP", isOn: Bindable(model).multiplayer)
       Button("Quit Game…") { model.quitGame() }
@@ -92,6 +92,9 @@ struct BeamMacCommands: Commands {
       Button("Open Steam") { Task { await model.openSteam() } }
         .keyboardShortcut("s", modifiers: [.command, .shift])
         .disabled(!model.isSetUp || model.activity != nil)
+      Button("Reload Mods") { Task { await model.reloadMods() } }
+        .keyboardShortcut("r")
+        .disabled(model.mods.folder == nil && !model.gameInstalled)
     }
     CommandGroup(replacing: .help) {
       Link("BeamMac Help", destination: ProjectLink.help)

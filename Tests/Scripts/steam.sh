@@ -102,6 +102,16 @@ if scenario "Changed settings restart Steam once and cleanly" "ok ok" "ok"; then
   check "two starts" happened start 2
 fi
 
+if scenario "Another display does not restart Steam" "ok ok" "ok"; then
+  drive --background --scale 2; reaches ready
+  check "sharp Steam windows on a Retina display" grep -q '"RetinaMode"="y"' "$BEAMMAC_HOME/data/steam-retina.reg"
+  check "drives at the other scale" drive --scale 1
+  check "keeps the running Steam" happened start 1
+  stop
+  drive --background --scale 1; reaches ready
+  check "the next Steam takes the new scale" grep -q '"RetinaMode"="n"' "$BEAMMAC_HOME/data/steam-retina.reg"
+fi
+
 if scenario "Steam updates itself and does not come back" "update ok" "ok"; then
   (drive) & runner=$!
   check "shows the update" reaches updating

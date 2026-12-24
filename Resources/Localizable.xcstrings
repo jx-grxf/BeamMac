@@ -2726,6 +2726,26 @@
         }
       }
     },
+    "Reload": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neu einlesen"
+          }
+        }
+      }
+    },
+    "Reload Mods": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mods neu einlesen"
+          }
+        }
+      }
+    },
     "Remove BeamNG.drive, Steam and Windows support?": {
       "localizations": {
         "de": {
