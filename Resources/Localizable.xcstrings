@@ -933,7 +933,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Andere Festplatte wählen"
+            "value": "Anderes Laufwerk wählen"
           }
         }
       }
@@ -943,7 +943,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Festplatte wählen"
+            "value": "Laufwerk wählen"
           }
         }
       }
@@ -1648,6 +1648,16 @@
         }
       }
     },
+    "If you quit now, delete the unfinished copy in the new place. Your game stays in the old one.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beendest du jetzt, lösch die unfertige Kopie am neuen Ort. Dein Spiel bleibt am alten."
+          }
+        }
+      }
+    },
     "In the Steam window": {
       "localizations": {
         "de": {
@@ -1919,7 +1929,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aussehen"
+            "value": "Profil"
           }
         }
       }
@@ -2145,7 +2155,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Neue Windows-Unterstützung ist da"
+            "value": "Neue Windows-Umgebung ist da"
           }
         }
       }
@@ -2531,7 +2541,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Online mit BeamMP spielen"
+            "value": "Online mit BeamMP fahren"
           }
         }
       }
@@ -2592,6 +2602,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Schnelle Reaktion"
+          }
+        }
+      }
+    },
+    "Quit Anyway": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trotzdem beenden"
           }
         }
       }
@@ -2711,7 +2731,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "BeamNG.drive, Steam und Windows-Unterstützung entfernen?"
+            "value": "BeamNG.drive, Steam und Windows-Umgebung entfernen?"
           }
         }
       }
@@ -2841,7 +2861,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zurückholen …"
+            "value": "Wiederherstellen …"
           }
         }
       }
@@ -3715,12 +3735,12 @@
         }
       }
     },
-    "This disk’s format cannot hold the game’s files. Format it as APFS in Disk Utility, or choose another disk.": {
+    "This disk’s format cannot hold the game’s files. Choose another one, or format it as APFS in Disk Utility, which erases everything on it.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Das Format dieses Laufwerks taugt nicht für die Spieldateien. Formatiere es im Festplattendienstprogramm als APFS oder nimm ein anderes."
+            "value": "Das Format dieses Laufwerks taugt nicht für die Spieldateien. Nimm ein anderes oder formatiere es im Festplattendienstprogramm als APFS, dabei wird alles darauf gelöscht."
           }
         }
       }
@@ -4227,6 +4247,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Darauf liegt dein Spiel. Schließ es an und sieh noch einmal nach."
+          }
+        }
+      }
+    },
+    "Your game is still being moved": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Spiel wird noch verschoben"
           }
         }
       }

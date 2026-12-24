@@ -628,7 +628,7 @@ extension DataMover.Failure {
     case .sameFolder: "It is already in this folder."
     case .targetNotEmpty: "There is another BeamMac folder in this place. Choose an empty one."
     case .unsupportedDisk:
-      "This disk’s format cannot hold the game’s files. Format it as APFS in Disk Utility, or choose another disk."
+      "This disk’s format cannot hold the game’s files. Choose another one, or format it as APFS in Disk Utility, which erases everything on it."
     case .notWritable: "BeamMac may not write there. Choose another folder."
     case .noSpace(let needed, let free):
       "It needs \(Situation.bytes(needed)), and only \(Situation.bytes(free)) are free there."
