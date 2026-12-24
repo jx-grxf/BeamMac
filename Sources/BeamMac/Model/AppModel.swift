@@ -177,7 +177,10 @@ final class AppModel {
     let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] ?? []
     let owners = Set(windows.compactMap { $0[kCGWindowOwnerPID as String] as? pid_t })
     for pid in status.windowOwners where owners.contains(pid) {
-      NSRunningApplication(processIdentifier: pid)?.activate()
+      guard let app = NSRunningApplication(processIdentifier: pid) else { continue }
+      // Since macOS 14 the active app has to hand over the front.
+      NSApp.yieldActivation(to: app)
+      app.activate(from: .current)
     }
   }
 
@@ -197,7 +200,8 @@ final class AppModel {
   /// Steam would otherwise keep running without a window or a Dock icon. A
   /// download, a client update and the game go on without BeamMac.
   private func stopSteamOnQuit() {
-    guard let home, transfer == nil, !runner.isBusy else { return }
+    // A script may still be waiting for the login; bin/stop ends it as well.
+    guard let home, transfer == nil else { return }
     switch steam.state {
     case .starting, .login, .ready, .stuck: runner.launch(script: home.script("stop"), home: home.root)
     default: break

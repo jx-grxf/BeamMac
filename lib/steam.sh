@@ -24,7 +24,7 @@ STEAM_LIMIT_LAUNCH="${STEAM_LIMIT_LAUNCH:-90}"
 STEAM_LIMIT_SCRIPT="${STEAM_LIMIT_SCRIPT:-300}"
 STEAM_LIMIT_RESTART="${STEAM_LIMIT_RESTART:-20}"
 STEAM_LIMIT_HANDOFF="${STEAM_LIMIT_HANDOFF:-30}"
-STEAM_LIMIT_SHUTDOWN="${STEAM_LIMIT_SHUTDOWN:-45}"
+STEAM_LIMIT_SHUTDOWN="${STEAM_LIMIT_SHUTDOWN:-60}"
 STEAM_LIMIT_CLOUD="${STEAM_LIMIT_CLOUD:-180}"
 STEAM_LIMIT_GAME_EXIT="${STEAM_LIMIT_GAME_EXIT:-20}"
 # How long a script waits for the user in the login window or a dialog.
@@ -82,9 +82,10 @@ steam_scan() {
   STEAM_WINDOW_PIDS="${STEAM_PID}${STEAM_WINDOW_PIDS}"
 }
 
-# The end of one of Steam's logs, from <since> on.
+# The end of one of Steam's logs, from <since> on. Nothing before the first
+# start, when there is no log yet.
 steam_log() {
-  tail -c 300000 "$(steam_dir)/logs/$1" 2>/dev/null | tr -d '\r' \
+  { tail -c 300000 "$(steam_dir)/logs/$1" 2>/dev/null || true; } | tr -d '\r' \
     | awk -v since="$2" 'substr($0, 1, 1) == "[" && substr($0, 2, 19) >= since'
 }
 

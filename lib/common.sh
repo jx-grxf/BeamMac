@@ -218,6 +218,8 @@ wine_env() {
     game) export DXMT_METALFX_SPATIAL_SWAPCHAIN=0 DXMT_ENABLE_NVEXT=1 ;;
     *) export DXMT_METALFX_SPATIAL_SWAPCHAIN=0 ;;
   esac
+  # Wine would put a Steam.desktop file nobody can open on the Mac's desktop.
+  export WINEDLLOVERRIDES="winemenubuilder.exe=d;${WINEDLLOVERRIDES:-}"
   export MTL_HUD_ENABLED="${BEAMNG_HUD:-0}"
   if [[ "$PACK" == 1 ]]; then
     export WINEMSYNC=1

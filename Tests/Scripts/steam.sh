@@ -71,6 +71,15 @@ if scenario "A cold start reaches the game" "ok" "ok"; then
   check "Steam uploaded before it ended" test "$(tr '\n' ' ' <"$FAKE/events" | grep -c 'uploaded shutdown')" == 1
 fi
 
+if scenario "The very first start" "ok" "ok"; then
+  rm -r "$STEAM/logs"
+  check "a state without any log" state_is off
+  # Steam takes a moment until it writes its first line.
+  touch "$FAKE/slow"
+  check "starts" drive
+  check "Steam looks for updates" test ! -e "$STEAM/steam.cfg"
+fi
+
 if scenario "A running Steam takes the next launch without a restart" "ok" "ok"; then
   check "background start" drive --background
   check "ready" reaches ready
