@@ -2,6 +2,7 @@
 # Usage: bin/setup   downloads the engine, DXMT, D3DMetal and Steam and creates the prefix
 # Running it again continues where it stopped.
 source "$(dirname "$0")/../lib/common.sh"
+source "$ROOT/lib/steam.sh"
 
 STEPS=6
 # The parts take 3 GB with their downloads; the game is Steam's business.
@@ -76,6 +77,7 @@ make_engine_app() {
   mv "$src/share" "$app/Contents/share"
   [[ -f "$src/version" ]] && mv "$src/version" "$app/Contents/version"
   ln -s MacOS "$app/Contents/bin"
+  rm -rf "$final"
   mv "$app" "$final"
   rm -rf "$src"
 }
@@ -119,7 +121,9 @@ download_engine() {
     log setup.unpack "Unpacking Wine $version" "Entpacke Wine $version" "part=wine" "version=$version"
     unpack "$archive" "$tmp"
     make_engine_app "$tmp/wswine.bundle" "$app"
-    rm -rf "$tmp"
+    echo "$version" >"$WINE_VERSION_FILE"
+    # The other engines are clones of the old one, and the backup holds its DLLs.
+    rm -rf "$tmp" "$(dirname "$(engine_dir d3dmetal)")" "$(dirname "$(engine_dir wined3d)")" "$ENGINES/wine-builtin-backup"
     return 0
   done
   fetch_failed
@@ -179,7 +183,7 @@ install_engine() {
   step engine 1 "$STEPS" "Downloading the Wine engine" "Wine-Engine laden"
   local base; base="$(engine_dir dxmt)"
   local app; app="$(dirname "$base")"
-  [[ -x "$base/MacOS/wine" ]] || download_engine "$app"
+  if [[ ! -x "$base/MacOS/wine" ]] || ! wine_current; then download_engine "$app"; fi
   write_engine_plist "$app" engine
   # Installs from before the engines became app bundles kept the variants as plain folders.
   for old in d3dmetal wined3d; do
@@ -347,9 +351,20 @@ create_prefix() {
     "Wine konnte die Windows-Umgebung nicht anlegen. Versuch es noch einmal; im Protokoll steht, was Wine gemeldet hat."
 }
 
+# Steam and the game run from the files that are about to change.
+end_steam_first() {
+  steam_scan
+  [[ -z "$GAME_PID" ]] || die setup.game-running "BeamNG is running. Close it first, then try again." \
+    "BeamNG läuft noch. Beende es und versuch es dann noch einmal."
+  if [[ -n "$SERVER_PID$STEAM_PID" ]]; then "$ROOT/bin/stop"; fi
+}
+
 check_mac
 claim_setup
 check_space
+end_steam_first
+# The Mac would otherwise go to sleep in the middle of a long download.
+caffeinate -i -w $$ &
 install_engine
 step prefix 4 "$STEPS" "Creating the Windows environment" "Windows-Umgebung anlegen"
 create_prefix

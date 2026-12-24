@@ -39,9 +39,49 @@ struct BeamMacHome: Equatable {
   var shaderCache: URL { data.appending(path: "shader-cache") }
   var dxmtConfig: URL { data.appending(path: "dxmt.conf") }
   var steamDirectory: URL { prefix.appending(path: "drive_c/Program Files (x86)/Steam") }
-  var gameDirectory: URL { steamDirectory.appending(path: "steamapps/common/BeamNG.drive") }
-  var appManifest: URL { steamDirectory.appending(path: "steamapps/appmanifest_284160.acf") }
-  var bootstrapLog: URL { steamDirectory.appending(path: "logs/bootstrap_log.txt") }
+  var gameDirectory: URL { gameLibrary.appending(path: "steamapps/common/BeamNG.drive") }
+  var appManifest: URL { gameLibrary.appending(path: Self.manifestPath) }
+  private static let manifestPath = "steamapps/appmanifest_284160.acf"
+
+  /// The Steam library that holds BeamNG: Steam offers a choice when it installs
+  /// the game, and that may be a folder on another disk.
+  private var gameLibrary: URL {
+    let list = steamDirectory.appending(path: "steamapps/libraryfolders.vdf")
+    guard let text = try? String(contentsOf: list, encoding: .utf8) else { return steamDirectory }
+    let libraries = text.split(whereSeparator: \.isNewline).compactMap { line -> URL? in
+      let parts = line.split(separator: "\"", omittingEmptySubsequences: false)
+      guard parts.count >= 5, parts[1] == "path" else { return nil }
+      return macURL(forWindowsPath: parts[3].replacingOccurrences(of: "\\\\", with: "\\"))
+    }
+    return libraries.first { FileManager.default.fileExists(atPath: $0.appending(path: Self.manifestPath).path) }
+      ?? steamDirectory
+  }
+
+  /// Wine maps drive letters through links in dosdevices.
+  func macURL(forWindowsPath path: String) -> URL? {
+    guard path.count >= 2, path.dropFirst().first == ":", let drive = path.first?.lowercased() else { return nil }
+    let rest = path.dropFirst(2).replacingOccurrences(of: "\\", with: "/").drop { $0 == "/" }
+    let root = prefix.appending(path: "dosdevices/\(drive):").resolvingSymlinksInPath()
+    return rest.isEmpty ? root : root.appending(path: String(rest))
+  }
+
+  /// The disk with the data is not connected. Setting up again would create an
+  /// empty folder next to the mount point instead.
+  var diskMissing: Bool {
+    let parts = root.pathComponents
+    guard parts.count > 2, parts[1] == "Volumes" else { return false }
+    return !FileManager.default.fileExists(atPath: "/Volumes/\(parts[2])")
+  }
+
+  /// Where the data goes if the user picks <folder>: an existing BeamMac folder
+  /// as it is, anything else gets one of its own.
+  static func dataRoot(in folder: URL) -> URL {
+    let isOurs = ["engines", "data/prefix"].contains {
+      FileManager.default.fileExists(atPath: folder.appending(path: $0).path)
+    }
+    if isOurs || folder.lastPathComponent == "BeamMac" { return folder }
+    return folder.appending(path: "BeamMac", directoryHint: .isDirectory)
+  }
 
   /// Steam writes an account here after the first successful login.
   var steamLoggedIn: Bool {

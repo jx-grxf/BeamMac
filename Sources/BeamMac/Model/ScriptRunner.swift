@@ -29,6 +29,8 @@ final class ScriptRunner {
   private(set) var failure: ScriptMessage?
   /// A failure from outside the scripts, already phrased by the caller.
   private var reported: String?
+  /// Set by `cancel`: the script then ends without a failure.
+  private var cancelled = false
   /// Output after the last newline; pipes hand over arbitrary chunks.
   private var partialLine = Data()
 
@@ -50,6 +52,7 @@ final class ScriptRunner {
     progress = nil
     statusMessage = nil
     partialLine.removeAll()
+    cancelled = false
     appendLine("$ \(script.lastPathComponent) \(arguments.joined(separator: " "))")
 
     let process = Process()
@@ -82,6 +85,10 @@ final class ScriptRunner {
     runningTitle = nil
     progress = nil
     statusMessage = nil
+    if cancelled {
+      failure = nil
+      return false
+    }
     guard let status else {
       fail(.scriptStart, "\(script.lastPathComponent) could not be started.", ["script": script.lastPathComponent])
       return false
@@ -101,7 +108,7 @@ final class ScriptRunner {
   }
 
   /// BEAMMAC_EVENTS adds the machine-readable lines, see lib/messages.sh.
-  private static func environment(home: URL?) -> [String: String] {
+  nonisolated static func environment(home: URL?) -> [String: String] {
     var environment = ProcessInfo.processInfo.environment
     if let home { environment["BEAMMAC_HOME"] = home.path }
     environment["BEAMMAC_EVENTS"] = "1"
@@ -109,9 +116,22 @@ final class ScriptRunner {
     return environment
   }
 
-  private func fail(_ error: ScriptError, _ text: String, _ values: [String: String]) {
+  /// Ends the running script. Downloads stay on disk for the next try.
+  func cancel(home: BeamMacHome) {
+    guard isBusy else { return }
+    cancelled = true
+    launch(script: home.script("cancel"), home: home.root)
+  }
+
+  func fail(_ error: ScriptError, _ text: String, _ values: [String: String] = [:]) {
     failure = ScriptMessage(kind: .error, id: error.rawValue, text: text, values: values)
+    reported = nil
     appendLine(text)
+  }
+
+  func clearFailure() {
+    failure = nil
+    reported = nil
   }
 
   func clear() { lines.removeAll() }
@@ -190,9 +210,12 @@ final class ScriptRunner {
       statusMessage = nil
     case .status:
       progress?.percent = nil
-      if message.status != .steamLog { statusMessage = message }
+      statusMessage = message
     case .error:
       failure = message
+    case .state:
+      // Only `bin/steam status` prints it, and SteamStatus reads that itself.
+      break
     }
   }
 

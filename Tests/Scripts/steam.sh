@@ -245,6 +245,24 @@ if scenario "BeamNG's launcher on request" "ok" "ok"; then
   check "braces still match" test "$(grep -c '{' "$config")" == "$(grep -c '}' "$config")"
 fi
 
+if scenario "Uninstalling" "ok" "ok"; then
+  drive --background; reaches ready
+  touch "$BEAMMAC_HOME/mine.txt"
+  uninstall() { /bin/bash "$ROOT/bin/uninstall" "$@" >"$WORK/out" 2>&1; }
+  check "removes the engine" uninstall --engine
+  check "after closing Steam" happened shutdown 1
+  check "keeps Steam and the game" test -f "$STEAM/steam.exe"
+  check "engine is gone" test ! -e "$BEAMMAC_HOME/engines"
+  mkdir -p "$BEAMMAC_HOME/engines/BeamNG.app"
+  check "removes the rest" uninstall --all
+  check "Steam is gone" test ! -e "$BEAMMAC_HOME/data"
+  check "someone else's file stays" test -f "$BEAMMAC_HOME/mine.txt"
+  foreign() { ! uninstall --all && said uninstall.not-ours; }
+  mkdir -p "$BEAMMAC_HOME/data"
+  check "a folder that is not ours is left alone" foreign
+  check "  completely" test -d "$BEAMMAC_HOME/data"
+fi
+
 echo
 if (( failures > 0 )); then echo "$failures failed"; exit 1; fi
 echo "all passed"

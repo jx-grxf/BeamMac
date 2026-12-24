@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
-# Usage: bin/beamng [--d3dmetal|--wined3d] [--hud] [--stock] [--upscaler game|metalfx|off] [--scale N] [--multiplayer] [--launcher] [--steam-only|--install-game|--background] [--update-steam]
+# Usage: bin/beamng [--d3dmetal|--wined3d] [--hud] [--stock] [--upscaler game|metalfx|off] [--scale N] [--multiplayer] [--launcher] [--level NAME] [--steam-only|--install-game|--background] [--update-steam]
 # Starts Steam if needed, waits until it is ready and starts BeamNG.
 source "$(dirname "$0")/../lib/common.sh"
 source "$ROOT/lib/steam.sh"
 
 mode=game
 multiplayer=""
+level=""
+log_frames=0
 UPDATE_STEAM=""
 LAUNCHER=0
 while [[ $# -gt 0 ]]; do
@@ -19,6 +21,10 @@ while [[ $# -gt 0 ]]; do
     --scale) SCALE="${2:-}"; [[ $# -gt 1 ]] && shift ;;
     --stock) PACK=0; UPSCALER=off ;;
     --multiplayer) multiplayer=1 ;;
+    # Loads a level right away, e.g. west_coast_usa.
+    --level) level="${2:-}"; [[ $# -gt 1 ]] && shift ;;
+    # Every frame's time in steam.log, for bin/measure.
+    --log-frames) log_frames=1 ;;
     # BeamNG's own launcher with its renderer choice and safe mode.
     --launcher) LAUNCHER=1 ;;
     # Starts Steam if needed and shows its window.
@@ -58,7 +64,14 @@ mkdir -p "$DATA/logs"
 # The game inherits its environment from steam.exe, not from this script, so a
 # setting that lives there needs a new Steam. dxmt.conf does not: the game
 # reads it on every start.
-session="$BACKEND hud=${BEAMNG_HUD:-0} upscaler=$UPSCALER pack=$PACK scale=$SCALE launcher=$LAUNCHER"
+session="$BACKEND hud=${BEAMNG_HUD:-0} upscaler=$UPSCALER pack=$PACK scale=$SCALE launcher=$LAUNCHER frames=$log_frames"
+if [[ "$log_frames" == 1 ]]; then
+  # The HUD does the logging, so it has to be on; nobody has to see it.
+  [[ "${BEAMNG_HUD:-0}" == 1 ]] || export MTL_HUD_OPACITY=0
+  # The unified log hides the numbers as <private>; this copies the messages
+  # to stderr in full, which the game shares with Steam.
+  export BEAMNG_HUD=1 MTL_HUD_LOG_ENABLED=1 OS_ACTIVITY_DT_MODE=YES
+fi
 
 start_fresh_steam() {
   update_engine_bundles
@@ -167,6 +180,7 @@ ask_steam_to_launch() {
   if [[ "$LAUNCHER" == 0 ]] && ! grep -qs -- '"LaunchOptions".*-gfx dx11' "$(steam_dir)"/userdata/*/config/localconfig.vdf; then
     arguments+=(-gfx dx11)
   fi
+  [[ -n "$level" ]] && arguments+=(-level "$level/main.level.json")
   hand_to_steam "${arguments[@]}"
 }
 

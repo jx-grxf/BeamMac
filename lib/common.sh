@@ -84,6 +84,23 @@ engine_dir() {
 
 wine_bin() { echo "$(engine_dir "$1")/MacOS/wine"; }
 wineserver_bin() { echo "$(engine_dir "$1")/MacOS/wineserver"; }
+# Which Wine the engine is; installs from before 0.2 have no such file.
+WINE_VERSION_FILE="$ENGINES/wine.version"
+
+# True if the installed Wine is one of the versions this BeamMac works with.
+wine_current() {
+  local entry installed
+  installed="$(cat "$WINE_VERSION_FILE" 2>/dev/null || echo 10.0_8)"
+  for entry in "${WINE_SOURCES[@]}"; do [[ "${entry%% *}" == "$installed" ]] && return 0; done
+  return 1
+}
+
+# True if an app update brought a newer engine; bin/setup fetches what changed.
+engine_outdated() {
+  [[ -x "$(wine_bin dxmt)" && -f "$ENGINES/dxmt/version" ]] || return 1
+  [[ "$(cat "$ENGINES/dxmt/version")" != "$DXMT_VERSION" ]] || ! wine_current
+}
+
 steam_dir() { echo "$PREFIX/drive_c/Program Files (x86)/Steam"; }
 # The installer writes Steam.exe, the client's own update steam.exe. That only
 # matters on a disk that tells the two apart.
@@ -141,6 +158,8 @@ release_locks() {
 # Contents/lib/wine/../../bin/wine, which macOS does not see as part of the
 # bundle: no name, no icon and no Game Mode. A copy of Info.plist next to the
 # binary makes bin/ a flat bundle of its own with the same identity.
+LSREGISTER=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
+
 engine_icon() {
   local icon
   for icon in "$ROOT/../AppIcon.icns" "$ROOT/Assets/AppIcon.icns"; do
@@ -161,7 +180,7 @@ finish_engine_bundle() {
   cp "$app/Contents/Info.plist" "$app/Contents/MacOS/Info.plist"
   # Launch Services caches bundle info and would keep the old Dock behavior.
   touch "$app"
-  /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$app" 2>/dev/null || true
+  "$LSREGISTER" -f "$app" 2>/dev/null || true
 }
 
 # Engines set up before finish_engine_bundle existed, or rewritten by bin/setup.

@@ -16,8 +16,11 @@ jobs:
         run: |
           command -v shellcheck >/dev/null || brew install shellcheck
           shellcheck -S warning bin/* lib/*.sh script/build_and_run.sh Tests/Scripts/*.sh
-      - name: Test downloads
-        run: Tests/Scripts/download.sh
+      - name: Test scripts
+        run: |
+          Tests/Scripts/download.sh
+          Tests/Scripts/steam.sh
+          Tests/Scripts/measure.sh
       - name: Test app
         run: swift test
       - name: Build app and DMG

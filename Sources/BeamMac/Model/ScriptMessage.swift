@@ -5,7 +5,7 @@ import Foundation
 /// `@beammac <kind> <id> text=… key=value …`, separated by tabs, and are written
 /// by `emit` in lib/messages.sh.
 struct ScriptMessage: Equatable, Sendable {
-  enum Kind: String, Sendable { case step, status, error }
+  enum Kind: String, Sendable { case step, status, error, state }
 
   var kind: Kind
   var id: String
@@ -37,12 +37,37 @@ struct ScriptMessage: Equatable, Sendable {
 
   var step: ScriptStep? { kind == .step ? ScriptStep(rawValue: id) : nil }
   var status: ScriptStatus? { kind == .status ? ScriptStatus(rawValue: id) : nil }
+  var state: SteamState? { kind == .state ? SteamState(rawValue: id) : nil }
   var error: ScriptError? { kind == .error ? ScriptError(rawValue: id) : nil }
 }
 
 /// The steps of bin/setup, in order.
 enum ScriptStep: String, CaseIterable, Sendable {
   case engine, graphics, assemble, prefix, configure, steam
+}
+
+/// What Steam is doing, from `bin/steam status`; explained in lib/steam.sh.
+enum SteamState: String, CaseIterable, Sendable {
+  case off
+  /// done and total in KB while it downloads
+  case updating
+  case starting
+  /// Needs the user: the login window is open.
+  case login
+  case ready
+  /// task
+  case launching
+  /// Needs the user: Steam shows a dialog. question, as in `steam.question`
+  case question
+  /// BeamNG's own launcher window is open.
+  case launcher
+  case running
+  case stopping
+  /// No progress for too long; the next start repairs it. was, phase, age
+  case stuck
+
+  /// Steam shows a window the user has to deal with.
+  var needsUser: Bool { self == .login || self == .question || self == .launcher }
 }
 
 /// What a script is doing. The comments name the values that come along.
@@ -60,18 +85,44 @@ enum ScriptStatus: String, CaseIterable, Sendable {
   case setupSteamPresent = "setup.steam-present"
   case setupSteamInstall = "setup.steam-install"
   case setupDone = "setup.done"
-  case steamRunning = "steam.running"
+  /// phase (check, download, install, restart), percent (empty unless it downloads)
+  case steamUpdating = "steam.updating"
+  /// Steam came back from its own update.
+  case steamRelaunch = "steam.relaunch"
   case steamWaitingLogin = "steam.waiting-login"
-  case steamRestartLogin = "steam.restart-login"
-  case steamRestartHandoff = "steam.restart-handoff"
+  /// The login window is open; the start goes on by itself afterwards.
+  case steamLogin = "steam.login"
+  /// question (cloud-conflict, cloud-failed, other). Only the user may answer:
+  /// for a conflict the choice decides which saves survive.
+  case steamQuestion = "steam.question"
+  /// Steam hung and is restarted, once per start. phase
+  case steamRepair = "steam.repair"
+  case steamRestartSettings = "steam.restart-settings"
   case steamCheckingUpdates = "steam.checking-updates"
   /// backend
   case steamStarting = "steam.starting"
-  /// path. Only for the log, never shown as the current status.
-  case steamLog = "steam.log"
+  case launchAsking = "launch.asking"
+  /// task, Steam's own name for the step
+  case launchPreparing = "launch.preparing"
+  /// Steam updates BeamNG and starts it afterwards.
+  case launchUpdatingGame = "launch.updating-game"
+  /// BeamNG's own window with the renderer choice, see `--launcher`.
+  case launchLauncher = "launch.launcher"
+  case launchRunning = "launch.running"
+  case launchAlreadyRunning = "launch.already-running"
+  case stopGame = "stop.game"
+  case stopSteam = "stop.steam"
+  /// Steam still uploads the saves; ending it now causes a cloud conflict.
+  case stopCloud = "stop.cloud"
+  case stopForced = "stop.forced"
   case stopOrphans = "stop.orphans"
   case stopNothing = "stop.nothing"
   case stopDone = "stop.done"
+  case cancelDone = "cancel.done"
+  /// seconds
+  case measureRecording = "measure.recording"
+  case uninstallRemoving = "uninstall.removing"
+  case uninstallDone = "uninstall.done"
   case beammpOffline = "beammp.offline"
   /// version
   case beammpInstalled = "beammp.installed"
@@ -100,6 +151,7 @@ enum ScriptError: String, CaseIterable, Sendable {
   case setupNotWritable = "setup.not-writable"
   /// free, required (both in GB)
   case setupDiskSpace = "setup.disk-space"
+  case setupGameRunning = "setup.game-running"
   /// pid
   case setupAlreadyRunning = "setup.already-running"
   /// file
@@ -108,6 +160,21 @@ enum ScriptError: String, CaseIterable, Sendable {
   case setupSteamFailed = "setup.steam-failed"
   /// Anything the script did not expect. step, command
   case setupStepFailed = "setup.step-failed"
+  /// Hung again after the automatic restart. phase
+  case steamStuck = "steam.stuck"
+  /// Steam quit by itself while starting, twice.
+  case steamClosed = "steam.closed"
+  case steamLoginTimeout = "steam.login-timeout"
+  /// pid
+  case launchAlreadyStarting = "launch.already-starting"
+  /// The question is still open in Steam. question
+  case launchUnanswered = "launch.unanswered"
+  /// The user closed Steam's dialog.
+  case launchCancelled = "launch.cancelled"
+  case launchFailed = "launch.failed"
+  case launchNoGame = "launch.no-game"
+  /// BeamNG ended right after its start.
+  case launchGameExited = "launch.game-exited"
   /// option
   case launchUnknownOption = "launch.unknown-option"
   /// upscaler
@@ -122,6 +189,15 @@ enum ScriptError: String, CaseIterable, Sendable {
   case beammpChecksum = "beammp.checksum"
   /// path
   case beammpNoPort = "beammp.no-port"
+  case measureGameRunning = "measure.game-running"
+  case measureNothing = "measure.nothing"
+  /// Nothing was removed. path
+  case uninstallNotOurs = "uninstall.not-ours"
+  /// path
+  case uninstallFailed = "uninstall.failed"
+  /// BeamNG's settings.json does not parse. From AppModel; path.
+  /// `resetGameSettings` puts it aside.
+  case settingsUnreadable = "settings.unreadable"
   /// The script ended without naming a reason. From ScriptRunner; script, code
   case scriptExit = "script.exit"
   /// The script could not be started at all. From ScriptRunner; script

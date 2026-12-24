@@ -252,6 +252,7 @@ report_state() {
   [[ -n "$STEAM_TASK" ]] && fields+=("task=$STEAM_TASK")
   [[ -n "$STEAM_QUESTION" ]] && fields+=("question=$(question_id "$STEAM_QUESTION")")
   [[ -n "$STEAM_WAS" ]] && fields+=("was=$STEAM_WAS" "age=$STEAM_AGE")
+  engine_outdated && fields+=("engine=outdated")
   [[ -n "$LAUNCHER_PID" ]] && fields+=("launcher=$LAUNCHER_PID")
   [[ -n "$BEAMMP_PID" ]] && fields+=("beammp=$BEAMMP_PID")
   emit state "$STEAM_STATE" "$text" "${fields[@]}"

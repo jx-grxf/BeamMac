@@ -82,6 +82,24 @@ struct ScriptRunnerTests {
     #expect(try await finished)
   }
 
+  @Test(.timeLimit(.minutes(1))) func cancelEndsTheScriptWithoutAFailure() async throws {
+    let runner = ScriptRunner()
+    let root = FileManager.default.temporaryDirectory.appending(path: "BeamMacTests-\(UUID().uuidString)")
+    try FileManager.default.createDirectory(at: root.appending(path: "bin"), withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: root) }
+    // Holds the lock like bin/setup and waits for a child that never ends.
+    let script = root.appending(path: "bin/setup")
+    try "echo $$ >\"$BEAMMAC_HOME/setup.pid\"; echo up; tail -f /dev/null; echo late"
+      .write(to: script, atomically: true, encoding: .utf8)
+    async let finished = runner.run("Test", script: script, home: root)
+    let deadline = Date.now.addingTimeInterval(10)
+    while !runner.lines.contains("up"), Date.now < deadline { try await Task.sleep(for: .milliseconds(20)) }
+    runner.cancel(home: BeamMacHome(scripts: Self.repository, root: root))
+    #expect(await !finished)
+    #expect(runner.failure == nil)
+    #expect(!runner.lines.contains("late"))
+  }
+
   @Test func parsesMessageLines() {
     let message = ScriptMessage(line: "@beammac\tstatus\tsetup.unpack\ttext=Unpacking a=b\tpart=wine\tversion=10")
     #expect(message?.status == .setupUnpack)
@@ -93,7 +111,7 @@ struct ScriptRunnerTests {
   /// Every id in the scripts has a case here and the other way round.
   @Test func idsMatchTheScripts() throws {
     var found: [String: Set<String>] = ["log": [], "step": [], "die": []]
-    let call = try Regex(#"(?:^|[\s;(])(?:(log|die) ([a-z0-9]+\.[a-z0-9.-]+)|(step) ([a-z]+) [0-9]) "#)
+    let call = try Regex(#"(?:^|[\s;(])(?:(log|die|announce) ([a-z0-9]+\.[a-z0-9.-]+)|(step) ([a-z]+) [0-9]) "#)
     for folder in ["bin", "lib"] {
       let files = try FileManager.default.contentsOfDirectory(
         at: Self.repository.appending(path: folder), includingPropertiesForKeys: nil)
@@ -103,14 +121,14 @@ struct ScriptRunnerTests {
           for match in line.matches(of: call) {
             let (kind, id) = match.output[1].substring.map { ($0, match.output[2].substring!) }
               ?? (match.output[3].substring!, match.output[4].substring!)
-            found[String(kind)]?.insert(String(id))
+            found[kind == "announce" ? "log" : String(kind)]?.insert(String(id))
           }
         }
       }
     }
     #expect(found["log"] == Set(ScriptStatus.allCases.map(\.rawValue)))
     #expect(found["step"] == Set(ScriptStep.allCases.map(\.rawValue)))
-    let own: Set<ScriptError> = [.scriptExit, .scriptStart]
+    let own: Set<ScriptError> = [.scriptExit, .scriptStart, .settingsUnreadable]
     #expect(found["die"] == Set(ScriptError.allCases.filter { !own.contains($0) }.map(\.rawValue)))
   }
 }

@@ -83,6 +83,6 @@ wine_env dxmt
 "$(wineserver_bin dxmt)" -k 2>/dev/null || true
 "$(wineserver_bin dxmt)" -w 2>/dev/null || true
 steam_scan
-[[ -n "$STEAM_PID" ]] && kill -9 "$STEAM_PID" 2>/dev/null
+if [[ -n "$STEAM_PID" ]]; then kill -9 "$STEAM_PID" 2>/dev/null || true; fi
 kill_orphans
 log stop.done "Stopped" "Gestoppt"
