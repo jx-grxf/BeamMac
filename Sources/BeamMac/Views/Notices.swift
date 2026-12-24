@@ -53,21 +53,38 @@ struct FailureActions: View {
   @Environment(\.openWindow) private var openWindow
 
   var body: some View {
-    HStack {
-      if case .yourTurn(.driveWithDX11) = model.situation.turn {
-        Button("Try Again") { model.perform(.drive) }
+    // German needs a second line in the small window.
+    ViewThatFits(in: .horizontal) {
+      HStack {
+        fixes
+        report
       }
-      CopyReportButton()
-      if model.runner.failure?.error == .launchGameExited, let home = model.home {
-        // Broken mods are the usual reason for a game that closes right away.
-        let active = model.mods.mods.filter(\.isOn)
-        if !active.isEmpty {
-          Button("Turn Off All Mods") { Task { await model.mods.setOn(false, active, home: home) } }
-        }
+      VStack(alignment: .leading, spacing: Theme.s2) {
+        HStack { fixes }
+        HStack { report }
       }
-      Button("Show Log") { openWindow(id: "log") }
-        .buttonStyle(.link)
     }
+  }
+
+  @ViewBuilder
+  private var fixes: some View {
+    if case .yourTurn(.driveWithDX11) = model.situation.turn {
+      Button("Try Again") { model.perform(.drive) }
+    }
+    if model.runner.failure?.error == .launchGameExited, let home = model.home {
+      // Broken mods are the usual reason for a game that closes right away.
+      let active = model.mods.mods.filter(\.isOn)
+      if !active.isEmpty {
+        Button("Turn Off All Mods") { Task { await model.mods.setOn(false, active, home: home) } }
+      }
+    }
+  }
+
+  @ViewBuilder
+  private var report: some View {
+    CopyReportButton()
+    Button("Show Log") { openWindow(id: "log") }
+      .buttonStyle(.link)
   }
 }
 

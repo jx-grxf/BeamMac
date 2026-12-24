@@ -407,7 +407,7 @@ private struct GraphicsChoice: View {
 
   var body: some View {
     row(.dx11) {
-      Text("Recommended. What BeamMac has used so far.")
+      Text("Recommended. The way the game has run since the first version.")
     }
     row(.dx12) {
       Text("Sharper textures and newer effects. Little tested so far, the picture can have errors.")

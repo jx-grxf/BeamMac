@@ -2776,12 +2776,12 @@
         }
       }
     },
-    "Recommended. What BeamMac has used so far.": {
+    "Recommended. The way the game has run since the first version.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Empfohlen. Damit lief BeamMac bisher."
+            "value": "Empfohlen. Damit läuft das Spiel seit der ersten Version."
           }
         }
       }
