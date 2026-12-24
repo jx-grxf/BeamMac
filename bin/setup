@@ -140,9 +140,7 @@ download_template() {
     read -r version sha urls <<<"$entry"
     archive="$DOWNLOADS/template/$(basename "${urls%% *}")"
     if ! try_fetch "$sha" "$archive" $urls; then
-      # An unreachable host is no reason to stop either: the libraries have a
-      # second address, and the next setup tries D3DMetal again.
-      if source_gone || [[ "$FETCH_REASON" == connection ]]; then continue; fi
+      if source_gone; then continue; fi
       if [[ -d "$ENGINES/frameworks" ]]; then return 0; else fetch_failed; fi
     fi
     log setup.unpack "Unpacking the libraries and D3DMetal" "Entpacke Bibliotheken und D3DMetal" "part=template" "version=$version"
@@ -172,7 +170,11 @@ download_libraries() {
       if source_gone; then continue; else fetch_failed; fi
     fi
     log setup.unpack "Unpacking the libraries" "Entpacke Bibliotheken" "part=libraries" "version=$version"
-    unpack "$archive" "$tmp" --exclude '*/lib/wine/*' '*/Contents/Resources/wine/lib/*.dylib'
+    case "$archive" in
+      # A whole Wine, of which only the libraries are needed.
+      */wine-stable-*) unpack "$archive" "$tmp" --exclude '*/lib/wine/*' '*/Contents/Resources/wine/lib/*.dylib' ;;
+      *) unpack "$archive" "$tmp" ;;
+    esac
     libs="$(dirname "$(find "$tmp" -name libgnutls.30.dylib)")"
     # The engine loads MoltenVK under the Vulkan loader's name.
     [[ -e "$libs/libvulkan.1.dylib" ]] || ln -s libMoltenVK.dylib "$libs/libvulkan.1.dylib"

@@ -43,11 +43,13 @@ TEMPLATE_SOURCES=(
   "1.0.30 addfb59e7eebf19a8a5cd119f968c73c6ab81ef0b3f6b47d4ebc74383e920eca $SIKARUGIR/Wrapper/releases/download/v1.0/Template-1.0.30.tar.xz"
   "1.0.31 39f8d3ee1bfbb6f106cddef7a6106159b49d4ac5427e7f138f1284e7091a81f5 $SIKARUGIR/Wrapper/releases/download/v1.0/Template-1.0.31.tar.xz"
 )
-# Without a template the same dylibs come out of a WineHQ build for macOS. It
-# has neither D3DMetal nor GStreamer, which Wine uses to play videos; DXMT needs
-# neither. Checked up to Steam's login window, not in the game.
+# Without a template the libraries come from our own package of the free ones
+# (script/pack_libraries.sh), or out of a WineHQ build for macOS. Neither has
+# D3DMetal or, in our package, GStreamer, which Wine uses to play videos; DXMT
+# needs neither. Checked up to Steam's login window, not in the game.
 LIBRARY_SOURCES=(
-  "11.0_1 b50dc50ec7f41d58b115a6b685d4d1315ba3c797bd3aa0f49213f2703cb82388 https://github.com/Gcenx/macOS_Wine_builds/releases/download/11.0_1/wine-stable-11.0_1-macos-x64.tar.xz $MIRROR/wine-stable-11.0_1-macos-x64.tar.xz"
+  "libraries-1 8b7a8091dffa53ae4959078f4794eabef82399302007bdc1e8b635241989a127 $MIRROR/wine-libraries-1.tar.xz"
+  "11.0_1 b50dc50ec7f41d58b115a6b685d4d1315ba3c797bd3aa0f49213f2703cb82388 https://github.com/Gcenx/macOS_Wine_builds/releases/download/11.0_1/wine-stable-11.0_1-macos-x64.tar.xz"
 )
 # DXMT from its main branch: the build inside the template crashes BeamNG 0.40
 # while a level loads (a command helper used its device before it was set).

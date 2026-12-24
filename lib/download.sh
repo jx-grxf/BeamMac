@@ -106,12 +106,12 @@ try_fetch() {
   return 1
 }
 
-# True if the source itself is the problem, so another version is worth a try.
-# A lost connection or a full disk would only fail again, and the half that is
-# already there is worth more than a different file.
+# True if another source is worth a try. A full disk would only fail again, and
+# after an interruption the half that is already there is worth more than a
+# different file.
 source_gone() {
   case "$FETCH_REASON" in
-    not-found|http|checksum) return 0 ;;
+    not-found|http|checksum|connection) return 0 ;;
     *) return 1 ;;
   esac
 }
