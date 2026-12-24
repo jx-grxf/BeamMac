@@ -108,14 +108,16 @@ clone_engine() {
   cp -cR "$1" "$2.partial"
 }
 
+# The entries hold several addresses in one string, split on purpose.
+# shellcheck disable=SC2086
 download_engine() {
-  local app="$1" entry version sha url archive tmp="$ENGINES/wine.partial"
+  local app="$1" entry version sha archive urls tmp="$ENGINES/wine.partial"
   for entry in "${WINE_SOURCES[@]}"; do
-    read -r version sha url <<<"$entry"
-    archive="$DOWNLOADS/wine/$(basename "$url")"
+    read -r version sha urls <<<"$entry"
+    archive="$DOWNLOADS/wine/$(basename "${urls%% *}")"
     # BeamMac 0.1 saved the engine under this name.
     [[ -f "$DOWNLOADS/wine/engine.tar.xz" && ! -f "$archive" ]] && mv "$DOWNLOADS/wine/engine.tar.xz" "$archive"
-    if ! try_fetch "$sha" "$archive" "$url"; then
+    if ! try_fetch "$sha" "$archive" $urls; then
       if source_gone; then continue; else fetch_failed; fi
     fi
     log setup.unpack "Unpacking Wine $version" "Entpacke Wine $version" "part=wine" "version=$version"
@@ -131,12 +133,13 @@ download_engine() {
 
 # The template brings the libraries, which the engine needs, and D3DMetal, which
 # is optional: with the libraries in place a failed download is not an error.
+# shellcheck disable=SC2086
 download_template() {
-  local entry version sha url archive contents tmp="$ENGINES/template.partial"
+  local entry version sha archive urls contents tmp="$ENGINES/template.partial"
   for entry in "${TEMPLATE_SOURCES[@]}"; do
-    read -r version sha url <<<"$entry"
-    archive="$DOWNLOADS/template/$(basename "$url")"
-    if ! try_fetch "$sha" "$archive" "$url"; then
+    read -r version sha urls <<<"$entry"
+    archive="$DOWNLOADS/template/$(basename "${urls%% *}")"
+    if ! try_fetch "$sha" "$archive" $urls; then
       if source_gone; then continue; fi
       if [[ -d "$ENGINES/frameworks" ]]; then return 0; else fetch_failed; fi
     fi
@@ -157,12 +160,13 @@ download_template() {
 # Marks libraries from download_libraries, which the next template replaces.
 LIBRARIES_ONLY=".without-gstreamer"
 
+# shellcheck disable=SC2086
 download_libraries() {
-  local entry version sha url archive libs tmp="$ENGINES/libraries.partial"
+  local entry version sha archive urls libs tmp="$ENGINES/libraries.partial"
   for entry in "${LIBRARY_SOURCES[@]}"; do
-    read -r version sha url <<<"$entry"
-    archive="$DOWNLOADS/libraries/$(basename "$url")"
-    if ! try_fetch "$sha" "$archive" "$url"; then
+    read -r version sha urls <<<"$entry"
+    archive="$DOWNLOADS/libraries/$(basename "${urls%% *}")"
+    if ! try_fetch "$sha" "$archive" $urls; then
       if source_gone; then continue; else fetch_failed; fi
     fi
     log setup.unpack "Unpacking the libraries" "Entpacke Bibliotheken" "part=libraries" "version=$version"
@@ -205,8 +209,8 @@ install_engine() {
 
   if [[ "$(cat "$ENGINES/dxmt/version" 2>/dev/null)" != "$DXMT_VERSION" ]]; then
     local dxmt_archive dxmt_tmp="$ENGINES/dxmt.partial"
-    dxmt_archive="$DOWNLOADS/dxmt/$(basename "$DXMT_URL")"
-    fetch "$DXMT_SHA" "$dxmt_archive" "$DXMT_URL"
+    dxmt_archive="$DOWNLOADS/dxmt/$(basename "${DXMT_URLS[0]}")"
+    fetch "$DXMT_SHA" "$dxmt_archive" "${DXMT_URLS[@]}"
     log setup.unpack "Unpacking DXMT $DXMT_VERSION" "Entpacke DXMT $DXMT_VERSION" "part=dxmt" "version=$DXMT_VERSION"
     unpack "$dxmt_archive" "$dxmt_tmp"
     rm -rf "$ENGINES/dxmt"
