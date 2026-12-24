@@ -43,6 +43,12 @@ stamp_age() {
   echo $(( $(date +%s) - at ))
 }
 
+# True if the process runs in our Wine and not in CrossOver's, say. The game may
+# sit in a Steam library on another disk; its Wine libraries are still ours.
+is_ours() {
+  in_prefix "$1" || LC_ALL=en_US.UTF-8 lsof -a -p "$1" -d txt -Fn 2>/dev/null | grep -F "n$ENGINES/" >/dev/null
+}
+
 in_prefix() {
   [[ "$(LC_ALL=en_US.UTF-8 lsof -a -p "$1" -d cwd -Fn 2>/dev/null | sed -n 's/^n//p')" == "$PREFIX"* ]]
 }
@@ -67,13 +73,11 @@ steam_scan() {
       *steamwebhelper.exe*) if in_prefix "$pid"; then STEAM_WINDOW_PIDS+=" $pid"; fi ;;
       *BeamMP-Launcher.exe*) BEAMMP_PID="$pid" ;;
       *BeamNG.*.x64.exe*--type=*) ;;
-      *[A-Z]:\\*BeamNG.*.x64.exe*) GAME_PID="$pid" ;;
-      *[A-Z]:\\*BeamNG.drive.exe*) LAUNCHER_PID="$pid" ;;
+      *[A-Z]:\\*BeamNG.*.x64.exe*) if is_ours "$pid"; then GAME_PID="$pid"; fi ;;
+      *[A-Z]:\\*BeamNG.drive.exe*) if is_ours "$pid"; then LAUNCHER_PID="$pid"; fi ;;
     esac
   # The filter is there for speed: the app asks every few seconds.
   done < <(LC_ALL=en_US.UTF-8 ps -axww -o pid=,command= | LC_ALL=C grep -aE '[Ss]team|BeamNG|BeamMP')
-  # Wine shows the game by its Windows path, so it only counts while our own
-  # wineserver runs; that keeps CrossOver installs out.
   [[ -n "$SERVER_PID" ]] || { GAME_PID=""; LAUNCHER_PID=""; BEAMMP_PID=""; }
   STEAM_WINDOW_PIDS="${STEAM_PID}${STEAM_WINDOW_PIDS}"
 }

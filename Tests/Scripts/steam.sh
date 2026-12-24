@@ -78,6 +78,13 @@ if scenario "A running Steam takes the next launch without a restart" "ok" "ok";
   check "still the first Steam" happened start 1
 fi
 
+if scenario "A BeamNG in another Wine app is not ours" "ok" "ok"; then
+  drive --background; reaches ready
+  (cd / && exec -a 'C:\Games\BeamNG.drive\Bin64\BeamNG.drive.x64.exe' cat <>"$FAKE/idle" >/dev/null 2>&1) & other=$!
+  check "still ready" state_is ready
+  kill "$other"; wait "$other" 2>/dev/null
+fi
+
 if scenario "Changed settings restart Steam once and cleanly" "ok ok" "ok"; then
   drive --background; reaches ready
   check "drives with the HUD" drive --hud
