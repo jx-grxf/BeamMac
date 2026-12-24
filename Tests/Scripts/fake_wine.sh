@@ -21,11 +21,13 @@ next() {
 # A process that shows up in ps under this name, without arguments.
 idle_as() { (cd "$STEAM" && exec -a "$1" cat <>"$FAKE/idle" >/dev/null 2>&1) & echo $! >>"$FAKE/pids"; }
 
+# Lasts until $FAKE/hold-upload is gone.
 upload() {
   cloud "Starting sync (up,AC Exit,)"
-  sleep "$(cat "$FAKE/upload" 2>/dev/null || echo 0)"
+  while [[ -e "$FAKE/hold-upload" ]]; do sleep 0.1; done
   cloud "Upload complete, result OK"
   echo uploaded >>"$FAKE/events"
+  rm "$FAKE/uploading"
 }
 
 launch() {
@@ -89,12 +91,15 @@ client() {
         *-applaunch*) launch "$line" ;;
         *-shutdown*)
           [[ -e "$FAKE/ignore-shutdown" ]] && continue
+          # Like the real one: first the saves, then the end.
+          while [[ -e "$FAKE/uploading" ]]; do sleep 0.1; done
           say bootstrap_log "Shutdown"
           echo shutdown >>"$FAKE/events"
           exit 0 ;;
         *steam://*) echo "url $line" >>"$FAKE/events" ;;
         *taskkill*)
           pkill -f 'BeamNG\.drive\.x64\.exe$'
+          touch "$FAKE/uploading"
           upload & ;;
       esac
     fi

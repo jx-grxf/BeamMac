@@ -9,7 +9,7 @@ mkdir -p "$WORK"
 WORK="$(cd "$WORK" && pwd -P)"
 export BEAMMAC_LANG=en BEAMMAC_EVENTS=1 STEAM_POLL=0.2 STEAM_LIMIT_CHECK=4 STEAM_LIMIT_UPDATE=4
 export STEAM_LIMIT_START=4 STEAM_LIMIT_LAUNCH=4 STEAM_LIMIT_SCRIPT=4 STEAM_LIMIT_RESTART=2
-export STEAM_LIMIT_HANDOFF=4 STEAM_LIMIT_SHUTDOWN=4 STEAM_LIMIT_CLOUD=20 STEAM_LIMIT_USER=4 STEAM_LIMIT_GAME_EXIT=3
+export STEAM_LIMIT_HANDOFF=4 STEAM_LIMIT_SHUTDOWN=4 STEAM_LIMIT_CLOUD=120 STEAM_LIMIT_USER=4 STEAM_LIMIT_GAME_EXIT=3
 
 failures=0
 only="${1:-}"
@@ -209,15 +209,35 @@ if scenario "BeamNG needs an update first" "ok" "update"; then
   check "no hang" state_is launching
 fi
 
-if scenario "Stopping waits for the cloud" "ok" "ok"; then
-  drive
-  echo 6 >"$FAKE/upload"
-  touch "$FAKE/ignore-shutdown"
-  (sleep 5; rm "$FAKE/ignore-shutdown"; echo "$STEAM/steam.exe -shutdown" >>"$FAKE/inbox") &
+# Holds the upload until bin/stop says that it waits for it, and then longer
+# than Steam gets without an upload.
+upload_outlasts_the_limit() {
+  touch "$FAKE/hold-upload"
+  (until said stop.cloud; do sleep 0.1; done; sleep $((STEAM_LIMIT_SHUTDOWN + 1)); rm "$FAKE/hold-upload") & holder=$!
+}
+check_upload() {
   check "stops" stop
   check "says what it waits for" said stop.cloud
   check "not forced" never_said stop.forced
   check "uploaded" happened uploaded 1
+  kill "$holder" 2>/dev/null
+  wait "$holder" 2>/dev/null
+}
+
+if scenario "Stopping waits for the cloud" "ok" "ok"; then
+  drive
+  upload_outlasts_the_limit
+  check_upload
+fi
+
+if scenario "A game that was closed just before is uploaded as well" "ok" "ok"; then
+  drive
+  upload_outlasts_the_limit
+  echo taskkill >>"$FAKE/inbox"
+  reaches ready
+  # Steam's log counts in seconds, and the upload has to be older than the stop.
+  sleep 1.1
+  check_upload
 fi
 
 if scenario "Stopping a Steam that does not answer" "ok" "ok"; then

@@ -55,7 +55,8 @@ end_steam() {
   [[ -n "$STEAM_PID" ]] || return 0
   log stop.steam "Closing Steam" "Beende Steam"
   local since start=$SECONDS
-  since="$(stamp)"
+  # Not from now on: the upload began when the game ended, maybe seconds ago.
+  since="$(cat "$STEAM_STARTED" 2>/dev/null || stamp)"
   HANDOFF_LIMIT=20 hand_to_steam -shutdown || true
   while true; do
     if wait_gone STEAM_PID 2; then return 0; fi
