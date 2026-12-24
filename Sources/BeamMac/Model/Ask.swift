@@ -10,9 +10,7 @@ struct Question {
 
   @MainActor
   var alert: NSAlert {
-    let alert = NSAlert()
-    alert.messageText = String(localized: title)
-    alert.informativeText = String(localized: text)
+    let alert = NSAlert(title, text)
     for (index, button) in buttons.enumerated() {
       let added = alert.addButton(withTitle: String(localized: button))
       guard index == destructive else { continue }
@@ -84,14 +82,23 @@ enum Questions {
 @MainActor
 enum Ask {
   static func tell(_ title: LocalizedStringResource, _ text: LocalizedStringResource) {
-    let alert = NSAlert()
-    alert.messageText = String(localized: title)
-    alert.informativeText = String(localized: text)
+    let alert = NSAlert(title, text)
     NSApp.activate()
     alert.runModal()
   }
 
   static func tell(_ title: LocalizedStringResource, _ error: any Error) {
     tell(title, "\(error.localizedDescription)")
+  }
+}
+
+extension NSAlert {
+  fileprivate convenience init(_ title: LocalizedStringResource, _ text: LocalizedStringResource) {
+    self.init()
+    messageText = String(localized: title)
+    informativeText = String(localized: text)
+    // The system's icon follows the Dock's setting, not the look chosen in BeamMac.
+    let isDark = NSApp.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+    icon = NSImage(named: isDark ? "IconDark" : "IconLight")
   }
 }
