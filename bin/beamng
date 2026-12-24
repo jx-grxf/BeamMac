@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Usage: bin/beamng [--d3dmetal|--wined3d] [--hud] [--stock] [--upscaler game|metalfx|off] [--scale N] [--multiplayer] [--launcher] [--level NAME] [--steam-only|--install-game|--background] [--update-steam]
+# Usage: bin/beamng [--dx12|--d3dmetal|--wined3d] [--hud] [--stock] [--upscaler game|metalfx|off] [--scale N] [--multiplayer] [--launcher] [--level NAME] [--steam-only|--install-game|--background] [--update-steam]
 # Starts Steam if needed, waits until it is ready and starts BeamNG.
 source "$(dirname "$0")/../lib/common.sh"
 source "$ROOT/lib/steam.sh"
+source "$ROOT/lib/engine.sh"
 
 mode=game
 multiplayer=""
@@ -12,9 +13,11 @@ UPDATE_STEAM=""
 LAUNCHER=0
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --d3dmetal) BACKEND=d3dmetal ;;
-    --wined3d) BACKEND=wined3d ;;
-    --dxmt) BACKEND=dxmt ;;
+    --d3dmetal) BACKEND=d3dmetal GFX=dx11 ;;
+    --wined3d) BACKEND=wined3d GFX=dx11 ;;
+    --dxmt) BACKEND=dxmt GFX=dx11 ;;
+    # Direct3D 12 on D3DMetal, a beta. The first start fetches what it needs.
+    --dx12) BACKEND=d3dmetal GFX=d3d12 ;;
     --hud) export BEAMNG_HUD=1 ;;
     --upscaler) UPSCALER="${2:-}"; [[ $# -gt 1 ]] && shift ;;
     --no-metalfx) UPSCALER=off ;;
@@ -47,7 +50,7 @@ case "$UPSCALER" in
 esac
 [[ -f "$(steam_exe)" ]] || die launch.not-set-up \
   "Steam is missing. Run the setup first (bin/setup)." "Steam fehlt. Führ erst die Einrichtung aus (bin/setup)."
-[[ -x "$(wine_bin "$BACKEND")" ]] || die launch.backend-missing \
+[[ "$GFX" == d3d12 || -x "$(wine_bin "$BACKEND")" ]] || die launch.backend-missing \
   "The $BACKEND backend is not installed. Run the setup again or choose DXMT." \
   "Das Backend $BACKEND ist nicht installiert. Führ die Einrichtung noch einmal aus oder nimm DXMT." "backend=$BACKEND"
 if other="$(lock_owner launch)"; then
@@ -57,15 +60,34 @@ if other="$(lock_owner launch)"; then
 fi
 take_lock launch
 
+if [[ "$GFX" == d3d12 ]]; then
+  # Scaling the finished picture is something only DXMT does.
+  if [[ "$UPSCALER" == metalfx ]]; then UPSCALER=game; fi
+  if [[ "$mode" == game ]] && (( $(sw_vers -productVersion | cut -d. -f1) < DX12_MACOS )); then
+    die launch.dx12-macos "DirectX 12 needs macOS $DX12_MACOS or newer. Start with DirectX 11." \
+      "DirectX 12 braucht macOS $DX12_MACOS oder neuer. Starte mit DirectX 11." "required=$DX12_MACOS"
+  fi
+  # Only someone who wants to drive waits for a download. Steam alone runs just
+  # as well on the engine that is there.
+  if ! runs_dx12 "$(d3dmetal_version)"; then
+    steam_state
+    case "$mode:$STEAM_STATE" in
+      game:running|game:launcher|game:launching|game:question) BACKEND=dxmt GFX=dx11 ;;
+      game:*) install_dx12 || { BACKEND=dxmt; GFX=dx11; } ;;
+      *) BACKEND=dxmt GFX=dx11 ;;
+    esac
+  fi
+fi
+
 # bin/beammp and bin/stop read these; whoever starts the wineserver first decides MSync for it.
-export BEAMNG_BACKEND="$BACKEND" BEAMNG_UPSCALER="$UPSCALER" BEAMNG_PACK="$PACK" BEAMNG_SCALE="$SCALE"
+export BEAMNG_BACKEND="$BACKEND" BEAMNG_GFX="$GFX" BEAMNG_UPSCALER="$UPSCALER" BEAMNG_PACK="$PACK" BEAMNG_SCALE="$SCALE"
 mkdir -p "$DATA/logs"
 
 # The game inherits its environment from steam.exe, not from this script, so a
 # setting that lives there needs a new Steam. dxmt.conf does not: the game
 # reads it on every start. The scale is left out on purpose: it only sharpens
 # Steam's own windows, so another display is no reason to restart it.
-session="$BACKEND hud=${BEAMNG_HUD:-0} upscaler=$UPSCALER pack=$PACK launcher=$LAUNCHER frames=$log_frames"
+session="$BACKEND gfx=$GFX hud=${BEAMNG_HUD:-0} upscaler=$UPSCALER pack=$PACK launcher=$LAUNCHER frames=$log_frames"
 if [[ "$log_frames" == 1 ]]; then
   # The HUD does the logging, so it has to be on; nobody has to see it.
   [[ "${BEAMNG_HUD:-0}" == 1 ]] || export MTL_HUD_OPACITY=0
@@ -178,8 +200,8 @@ ask_steam_to_launch() {
   # With the launch option in place (see configure_steam_app) the argument
   # would come twice.
   local arguments=(-silent -applaunch "$BEAMNG_APPID")
-  if [[ "$LAUNCHER" == 0 ]] && ! grep -qs -- '"LaunchOptions".*-gfx dx11' "$(steam_dir)"/userdata/*/config/localconfig.vdf; then
-    arguments+=(-gfx dx11)
+  if [[ "$LAUNCHER" == 0 ]] && ! grep -qs -- '"LaunchOptions".*-gfx '"$GFX" "$(steam_dir)"/userdata/*/config/localconfig.vdf; then
+    arguments+=(-gfx "$GFX")
   fi
   [[ -n "$level" ]] && arguments+=(-level "$level/main.level.json")
   hand_to_steam "${arguments[@]}"

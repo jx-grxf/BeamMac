@@ -291,18 +291,18 @@ prepare_steam_bootstrap() {
 # because it rewrites the file when it quits:
 # Steam Input off, because it takes PlayStation controllers for itself and hands
 # them over through the overlay, which under Wine never reaches the game.
-# Launch options "-gfx dx11", because BeamNG started without arguments, e.g.
+# Launch options "-gfx dx11" or "-gfx d3d12", because BeamNG started without arguments, e.g.
 # with Steam's own Play button, opens its launcher and asks for a renderer.
 # <launcher> set to 1 takes the option away again so that launcher appears.
 configure_steam_app() {
   local launcher="${1:-0}" f
   for f in "$(steam_dir)"/userdata/*/config/localconfig.vdf; do
     [[ -f "$f" ]] || continue
-    awk -v app="$BEAMNG_APPID" -v launcher="$launcher" '
+    awk -v app="$BEAMNG_APPID" -v launcher="$launcher" -v gfx="$GFX" '
       function trim(s) { sub(/^[ \t]+/, "", s); sub(/[ \t]+$/, "", s); return s }
       function options(old) {
         gsub(/-gfx +[a-z0-9]+/, "", old); gsub(/  +/, " ", old); old = trim(old)
-        return launcher == 1 ? old : trim(old " -gfx dx11")
+        return launcher == 1 ? old : trim(old " -gfx " gfx)
       }
       function finish(  value) {
         print t6 "\"UseSteamControllerConfig\"\t\t\"0\""
@@ -357,7 +357,7 @@ start_steam() {
   mkdir -p "$DATA/logs"
   echo "$1" >"$STEAM_SESSION"
   stamp >"$STEAM_STARTED"
-  local details="Backend: $BACKEND, HUD: ${BEAMNG_HUD:-0}, Upscaler: $UPSCALER, Game Pack: $PACK"
+  local details="Backend: $BACKEND, Graphics: $GFX, HUD: ${BEAMNG_HUD:-0}, Upscaler: $UPSCALER, Game Pack: $PACK"
   log steam.starting "Starting Steam ($details)" "Starte Steam ($details)" "backend=$BACKEND"
   # Steam runs in Retina mode and would draw at half size without the scale.
   # The extra subshell detaches it, so ending this script leaves it alone.

@@ -20,6 +20,7 @@ jobs:
         run: |
           Tests/Scripts/download.sh
           Tests/Scripts/steam.sh
+          Tests/Scripts/dx12.sh
           Tests/Scripts/measure.sh
       - name: Test app
         run: swift test

@@ -300,6 +300,45 @@ if scenario "Uninstalling" "ok" "ok"; then
   check "  completely" test -d "$BEAMMAC_HOME/data"
 fi
 
+# d3dmetal_engine <version>: a second engine whose D3DMetal has this version.
+d3dmetal_engine() {
+  local contents="$BEAMMAC_HOME/engines/BeamNG D3DMetal.app/Contents"
+  local resources="$contents/lib/external/D3DMetal.framework/Versions/A/Resources"
+  mkdir -p "$contents/MacOS" "$resources"
+  cp "$HERE/fake_wine.sh" "$contents/MacOS/wine"
+  cp "$HERE/fake_wine.sh" "$contents/MacOS/wineserver"
+  plutil -create xml1 "$resources/Info.plist"
+  plutil -insert CFBundleShortVersionString -string "$1" "$resources/Info.plist"
+}
+
+if scenario "DirectX 12 and back" "ok ok ok" "ok ok ok"; then
+  d3dmetal_engine 4.0b4
+  check "drives with DirectX 12" drive --dx12
+  check "tells BeamNG" grep -q '^launch.*-gfx d3d12' "$FAKE/events"
+  check "on D3DMetal" said steam.starting "backend=d3dmetal"
+  check "without a download" never_said dx12
+  stop
+  check "Steam gets ready for DirectX 12 as well" drive --background --dx12
+  reaches ready
+  check "drives with DirectX 11 again" drive --dxmt
+  check "after one restart of Steam" said steam.restart-settings
+  check "tells BeamNG" grep -q '^launch.*-gfx dx11' "$FAKE/events"
+  check "on DXMT" said steam.starting "backend=dxmt"
+fi
+
+if scenario "DirectX 12 with an old D3DMetal" "ok" "ok"; then
+  d3dmetal_engine 4.0b3
+  check "Steam in the background does not wait for a download" drive --background --dx12
+  check "  and runs on DXMT" said steam.starting "backend=dxmt"
+  check "  nothing is downloaded" never_said dx12
+fi
+
+if scenario "MetalFX scaling is left out with DirectX 12" "ok" "ok"; then
+  d3dmetal_engine 4.0b4
+  check "drives" drive --dx12 --upscaler metalfx
+  check "the game scales" grep -q 'gfx=d3d12.*upscaler=game' "$BEAMMAC_HOME/data/steam-session"
+fi
+
 echo
 if (( failures > 0 )); then echo "$failures failed"; exit 1; fi
 echo "all passed"

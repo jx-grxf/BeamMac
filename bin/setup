@@ -3,6 +3,7 @@
 # Running it again continues where it stopped.
 source "$(dirname "$0")/../lib/common.sh"
 source "$ROOT/lib/steam.sh"
+source "$ROOT/lib/engine.sh"
 
 STEPS=6
 # The parts take 3 GB with their downloads; the game is Steam's business.
@@ -52,18 +53,6 @@ claim_setup() {
   take_lock setup
 }
 
-# unpack <archive> <directory> [tar arguments]: extracts into a fresh directory.
-unpack() {
-  local archive="$1" into="$2"
-  shift 2
-  rm -rf "$into"
-  mkdir -p "$into"
-  tar xJf "$archive" -C "$into" "$@" || die setup.unpack-failed \
-    "$(basename "$archive") could not be unpacked. Check the free space and try again." \
-    "$(basename "$archive") ließ sich nicht entpacken. Prüf den freien Platz und versuch es noch einmal." \
-    "file=$(basename "$archive")"
-}
-
 # Wine finds its libraries and its server relative to its own path
 # (lib/wine/../../bin), so Contents/MacOS is the engine's bin and
 # Contents/bin points there. The bundle gets its real name last: a wine binary
@@ -80,32 +69,6 @@ make_engine_app() {
   rm -rf "$final"
   mv "$app" "$final"
   rm -rf "$src"
-}
-
-write_engine_plist() {
-  local app="$1" id="$2"
-  cat >"$app/Contents/Info.plist" <<PLIST
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-  <key>CFBundleIdentifier</key><string>at.johannesgrof.BeamMac.$id</string>
-  <key>CFBundleName</key><string>BeamNG.drive</string>
-  <key>CFBundleExecutable</key><string>wine</string>
-  <key>CFBundlePackageType</key><string>APPL</string>
-  <key>LSApplicationCategoryType</key><string>public.app-category.racing-games</string>
-  <key>LSSupportsGameMode</key><true/>
-  <key>NSHighResolutionCapable</key><true/>
-</dict>
-</plist>
-PLIST
-  finish_engine_bundle "$app"
-}
-
-# clone_engine <source app> <target app>: an APFS clone under a temporary name.
-clone_engine() {
-  rm -rf "$2.partial"
-  cp -cR "$1" "$2.partial"
 }
 
 # The entries hold several addresses in one string, split on purpose.
@@ -235,22 +198,8 @@ install_engine() {
     fi
   done
 
-  # D3DMetal replaces Wine's builtin d3d11/dxgi, so it lives in an APFS clone
-  # of the engine. Both engines share one prefix and one Steam install.
-  local d3dm d3dm_app
-  d3dm="$(engine_dir d3dmetal)"
-  d3dm_app="$(dirname "$d3dm")"
-  if [[ ! -x "$d3dm/MacOS/wine" && -d "$ENGINES/d3dmetal" ]]; then
-    log setup.build-variant "Building the D3DMetal engine" "Baue D3DMetal-Variante der Engine" "backend=d3dmetal"
-    clone_engine "$app" "$d3dm_app"
-    local new="$d3dm_app.partial/Contents/lib"
-    mkdir -p "$new/external"
-    cp -R "$ENGINES/d3dmetal/external/." "$new/external/"
-    cp -R "$ENGINES/d3dmetal/wine/x86_64-windows/." "$new/wine/x86_64-windows/"
-    cp -R "$ENGINES/d3dmetal/wine/x86_64-unix/." "$new/wine/x86_64-unix/"
-    mv "$d3dm_app.partial" "$d3dm_app"
-  fi
-  if [[ -d "$d3dm_app" ]]; then write_engine_plist "$d3dm_app" engine.d3dmetal; fi
+  build_d3dmetal_engine
+  if [[ -d "$(engine_dir d3dmetal)" ]]; then write_engine_plist "$(dirname "$(engine_dir d3dmetal)")" engine.d3dmetal; fi
 
   # DXMT's DLLs carry the "Wine builtin DLL" marker, so Wine ignores copies in
   # system32 or next to the game and loads the engine's own wined3d versions.

@@ -38,11 +38,14 @@ WINE_SOURCES=(
 )
 # The wrapper template carries the dylibs the engine links against and Apple's
 # D3DMetal. 1.0.30 has the same D3DMetal (4.0b3) as 1.0.24, which BeamMac 0.1
-# used; 1.0.31 comes with 4.0b4.
+# used. 1.0.31 comes with 4.0b4, which DirectX 12 needs, but also with other
+# builds of SDL, GnuTLS and FreeType, so it stays second for the setup.
 TEMPLATE_SOURCES=(
   "1.0.30 addfb59e7eebf19a8a5cd119f968c73c6ab81ef0b3f6b47d4ebc74383e920eca $SIKARUGIR/Wrapper/releases/download/v1.0/Template-1.0.30.tar.xz"
   "1.0.31 39f8d3ee1bfbb6f106cddef7a6106159b49d4ac5427e7f138f1284e7091a81f5 $SIKARUGIR/Wrapper/releases/download/v1.0/Template-1.0.31.tar.xz"
 )
+# First template (1.0.x) whose D3DMetal runs BeamNG with Direct3D 12.
+DX12_TEMPLATE=31
 # Without a template the libraries come from our own package of the free ones
 # (script/pack_libraries.sh), or out of a WineHQ build for macOS. Neither has
 # D3DMetal or, in our package, GStreamer, which Wine uses to play videos; DXMT
@@ -72,6 +75,8 @@ STEAM_SETUP_URLS=(
 # d3dmetal: Apple's D3DMetal from the Game Porting Toolkit
 # wined3d: plain Wine OpenGL path, only for comparison
 BACKEND="${BEAMNG_BACKEND:-dxmt}"
+# BeamNG's -gfx argument: dx11, or d3d12, which only D3DMetal translates.
+GFX="${BEAMNG_GFX:-dx11}"
 UPSCALER="${BEAMNG_UPSCALER:-metalfx}"
 # The BeamMac Game Pack: MSync, AVX for Rosetta and no Steam overlay here,
 # MetalFX, frame pacing and low latency through the DXMT config the app writes.
@@ -91,6 +96,22 @@ engine_dir() {
     wined3d) echo "$ENGINES/BeamNG WineD3D.app/Contents" ;;
     *) echo "$ENGINES/BeamNG.app/Contents" ;;
   esac
+}
+
+# Version of the installed D3DMetal, such as 4.0b4; empty without one.
+d3dmetal_version() {
+  local info; info="$(engine_dir d3dmetal)/lib/external/D3DMetal.framework/Versions/A/Resources/Info.plist"
+  [[ -f "$info" ]] || return 0
+  plutil -extract CFBundleShortVersionString raw -o - "$info" 2>/dev/null || true
+}
+
+# runs_dx12 <version>: 4.0b3 refuses the indirect draws of BeamNG 0.40 with
+# 0x80070057, and objects are missing. 4.0b4 draws them (tools/dx12 in the
+# spike/dx12 branch). A version without b is a final one.
+runs_dx12() {
+  [[ "$1" =~ ^([0-9]+)\.([0-9]+)(\.[0-9]+)*(b([0-9]+))?$ ]] || return 1
+  local release=$(( BASH_REMATCH[1] * 1000 + BASH_REMATCH[2] )) beta="${BASH_REMATCH[5]:-999}"
+  (( release > 4000 || (release == 4000 && beta >= 4) ))
 }
 
 wine_bin() { echo "$(engine_dir "$1")/MacOS/wine"; }
@@ -241,6 +262,8 @@ wine_env() {
   case "$backend" in
     d3dmetal|wined3d) export WINEDLLOVERRIDES="d3d11,dxgi,d3d10core=b;${WINEDLLOVERRIDES:-}" ;;
   esac
+  # The game brings its own D3D12Core.dll, which D3DMetal has to stand in for.
+  if [[ "$GFX" == d3d12 ]]; then export WINEDLLOVERRIDES="d3d12,d3d12core=b;${WINEDLLOVERRIDES:-}"; fi
   mkdir -p "$DATA/shader-cache"
 }
 
