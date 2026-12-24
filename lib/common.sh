@@ -18,15 +18,31 @@ DATA="$BEAMMAC_HOME/data"
 CONFIG="$ROOT/config"
 PREFIX="$DATA/prefix"
 
+source "$ROOT/lib/messages.sh"
+source "$ROOT/lib/download.sh"
+
 BEAMNG_APPID=284160
 
-WINE_URL="https://github.com/Sikarugir-App/Engines/releases/download/v1.0/WS12WineSikarugir10.0_8.tar.xz"
-WINE_SHA="2a6bcf2a3bf13cddf825599b6bc1e3659cbf71e1282c6d77141a92f6ac8d4c68"
-# The wrapper template carries the dylibs the engine links against, plus
-# DXMT and D3DMetal builds that match this engine.
-TEMPLATE_VERSION="1.0.24"
-TEMPLATE_URL="https://github.com/Sikarugir-App/Wrapper/releases/download/v1.0/Template-$TEMPLATE_VERSION.tar.xz"
-TEMPLATE_SHA="4b5f89eeb9ef139936bdfad33d9b420b05ea4597cb7d63376674f7a8e171321c"
+# Every download is pinned to a checksum. Sikarugir deletes old wrapper
+# templates within weeks, so each part names further versions or sources that
+# are tried in order. Entries are "<version> <sha256> <url>".
+SIKARUGIR="https://github.com/Sikarugir-App"
+WINE_SOURCES=(
+  "10.0_8 2a6bcf2a3bf13cddf825599b6bc1e3659cbf71e1282c6d77141a92f6ac8d4c68 $SIKARUGIR/Engines/releases/download/v1.0/WS12WineSikarugir10.0_8.tar.xz"
+  "10.0_6 9da7ee0cbf386522f3a9906943726d9c3c125dbbd9ab120e3cde80e88d6091b2 $SIKARUGIR/Engines/releases/download/v1.0/WS12WineSikarugir10.0_6.tar.xz"
+)
+# The wrapper template carries the dylibs the engine links against and Apple's
+# D3DMetal. 1.0.30 has the same D3DMetal (4.0b3) as 1.0.24, which BeamMac 0.1
+# used; 1.0.31 comes with 4.0b4.
+TEMPLATE_SOURCES=(
+  "1.0.30 addfb59e7eebf19a8a5cd119f968c73c6ab81ef0b3f6b47d4ebc74383e920eca $SIKARUGIR/Wrapper/releases/download/v1.0/Template-1.0.30.tar.xz"
+  "1.0.31 39f8d3ee1bfbb6f106cddef7a6106159b49d4ac5427e7f138f1284e7091a81f5 $SIKARUGIR/Wrapper/releases/download/v1.0/Template-1.0.31.tar.xz"
+)
+# Without a template the same dylibs come out of a WineHQ build for macOS. It
+# has neither D3DMetal nor GStreamer; BeamNG runs on DXMT without both.
+LIBRARY_SOURCES=(
+  "11.0_1 b50dc50ec7f41d58b115a6b685d4d1315ba3c797bd3aa0f49213f2703cb82388 https://github.com/Gcenx/macOS_Wine_builds/releases/download/11.0_1/wine-stable-11.0_1-macos-x64.tar.xz"
+)
 # DXMT from its main branch: the build inside the template crashes BeamNG 0.40
 # while a level loads (a command helper used its device before it was set).
 # On top of it the fork's dxgi.maxFrameLatency, which overrides how many frames
@@ -34,7 +50,12 @@ TEMPLATE_SHA="4b5f89eeb9ef139936bdfad33d9b420b05ea4597cb7d63376674f7a8e171321c"
 DXMT_VERSION="v0.80-267-ga945c2b"
 DXMT_URL="https://github.com/jx-grxf/BeamMac/releases/download/dxmt-a945c2b/dxmt-a945c2b.tar.xz"
 DXMT_SHA="5fa213a805298ee3a2f3e5c531602106d68563043c09009e13659233673388c8"
-STEAM_SETUP_URL="https://cdn.cloudflare.steamstatic.com/client/installer/SteamSetup.exe"
+# The same installer on Valve's three CDNs.
+STEAM_SETUP_URLS=(
+  "https://cdn.cloudflare.steamstatic.com/client/installer/SteamSetup.exe"
+  "https://cdn.akamai.steamstatic.com/client/installer/SteamSetup.exe"
+  "https://cdn.fastly.steamstatic.com/client/installer/SteamSetup.exe"
+)
 
 # dxmt: DXMT for BeamNG, Steam on wined3d
 # d3dmetal: Apple's D3DMetal from the Game Porting Toolkit
@@ -77,14 +98,15 @@ LOGIN_TIMEOUT=120
 # Steam sets ActiveUser once an account is logged in and clears it on quit.
 # Reading it through reg.exe sees the live value; user.reg lags behind.
 steam_logged_in() {
-  run_wine "$BACKEND" reg query 'HKCU\Software\Valve\Steam\ActiveProcess' /v ActiveUser 2>/dev/null \
-    | grep -q 'REG_DWORD[[:space:]]*0x0*[1-9a-f]'
+  local value
+  value="$(run_wine "$BACKEND" reg query 'HKCU\Software\Valve\Steam\ActiveProcess' /v ActiveUser 2>/dev/null)" || return 1
+  [[ "$value" =~ REG_DWORD[[:space:]]*0x0*[1-9a-f] ]]
 }
 
 wait_for_steam_login() {
   local start=$SECONDS
   steam_logged_in && return 0
-  log "Warte, bis Steam angemeldet ist"
+  log steam.waiting-login "Waiting for the Steam login" "Warte, bis Steam angemeldet ist"
   while (( SECONDS - start < LOGIN_TIMEOUT )); do
     steam_running || return 1
     sleep 2
@@ -104,7 +126,7 @@ prepare_steam_bootstrap() {
   if [[ "${1:-}" == force || ! -f "$marker" || -n "$(find "$marker" -mtime +"$STEAM_UPDATE_DAYS" 2>/dev/null)" ]]; then
     rm -f "$cfg"
     touch "$marker"
-    log "Steam sucht diesmal nach Updates"
+    log steam.checking-updates "Steam checks for updates this time" "Steam sucht diesmal nach Updates"
   else
     printf 'BootStrapperInhibitAll=enable\nBootStrapperForceSelfUpdate=disable\n' >"$cfg"
   fi
@@ -171,27 +193,6 @@ update_engine_bundles() {
     cmp -s "$app/Contents/Info.plist" "$app/Contents/MacOS/Info.plist" && continue
     finish_engine_bundle "$app"
   done
-}
-
-log() { printf '\033[1;36m==>\033[0m %s\n' "$*"; }
-# The app reads "[n/total]" from these lines to show setup progress.
-step() { printf '\033[1;36m==>\033[0m [%s/%s] %s\n' "$1" "$2" "$3"; }
-die() { printf '\033[1;31mFehler:\033[0m %s\n' "$*" >&2; exit 1; }
-
-fetch() {
-  local url="$1" sha="$2" dest="$3"
-  if [[ -f "$dest" ]] && [[ -z "$sha" || "$(shasum -a 256 "$dest" | cut -d' ' -f1)" == "$sha" ]]; then
-    return 0
-  fi
-  mkdir -p "$(dirname "$dest")"
-  log "Lade $(basename "$url")"
-  curl -fL# -o "$dest.part" "$url"
-  if [[ -n "$sha" ]]; then
-    local got
-    got="$(shasum -a 256 "$dest.part" | cut -d' ' -f1)"
-    [[ "$got" == "$sha" ]] || die "Prüfsumme passt nicht für $(basename "$url"): $got"
-  fi
-  mv "$dest.part" "$dest"
 }
 
 wine_env() {
