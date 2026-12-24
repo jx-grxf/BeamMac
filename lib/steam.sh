@@ -24,7 +24,7 @@ STEAM_LIMIT_LAUNCH="${STEAM_LIMIT_LAUNCH:-90}"
 STEAM_LIMIT_SCRIPT="${STEAM_LIMIT_SCRIPT:-300}"
 STEAM_LIMIT_RESTART="${STEAM_LIMIT_RESTART:-20}"
 STEAM_LIMIT_HANDOFF="${STEAM_LIMIT_HANDOFF:-30}"
-STEAM_LIMIT_SHUTDOWN="${STEAM_LIMIT_SHUTDOWN:-45}"
+STEAM_LIMIT_SHUTDOWN="${STEAM_LIMIT_SHUTDOWN:-60}"
 STEAM_LIMIT_CLOUD="${STEAM_LIMIT_CLOUD:-180}"
 STEAM_LIMIT_GAME_EXIT="${STEAM_LIMIT_GAME_EXIT:-20}"
 # How long a script waits for the user in the login window or a dialog.
@@ -41,6 +41,12 @@ stamp_age() {
   local at
   at="$(date -j -f '%Y-%m-%d %H:%M:%S' "$1" +%s 2>/dev/null)" || { echo 0; return 0; }
   echo $(( $(date +%s) - at ))
+}
+
+# True if the process runs in our Wine and not in CrossOver's, say. The game may
+# sit in a Steam library on another disk; its Wine libraries are still ours.
+is_ours() {
+  in_prefix "$1" || LC_ALL=en_US.UTF-8 lsof -a -p "$1" -d txt -Fn 2>/dev/null | grep -F "n$ENGINES/" >/dev/null
 }
 
 in_prefix() {
@@ -67,20 +73,19 @@ steam_scan() {
       *steamwebhelper.exe*) if in_prefix "$pid"; then STEAM_WINDOW_PIDS+=" $pid"; fi ;;
       *BeamMP-Launcher.exe*) BEAMMP_PID="$pid" ;;
       *BeamNG.*.x64.exe*--type=*) ;;
-      *[A-Z]:\\*BeamNG.*.x64.exe*) GAME_PID="$pid" ;;
-      *[A-Z]:\\*BeamNG.drive.exe*) LAUNCHER_PID="$pid" ;;
+      *[A-Z]:\\*BeamNG.*.x64.exe*) if is_ours "$pid"; then GAME_PID="$pid"; fi ;;
+      *[A-Z]:\\*BeamNG.drive.exe*) if is_ours "$pid"; then LAUNCHER_PID="$pid"; fi ;;
     esac
   # The filter is there for speed: the app asks every few seconds.
   done < <(LC_ALL=en_US.UTF-8 ps -axww -o pid=,command= | LC_ALL=C grep -aE '[Ss]team|BeamNG|BeamMP')
-  # Wine shows the game by its Windows path, so it only counts while our own
-  # wineserver runs; that keeps CrossOver installs out.
   [[ -n "$SERVER_PID" ]] || { GAME_PID=""; LAUNCHER_PID=""; BEAMMP_PID=""; }
   STEAM_WINDOW_PIDS="${STEAM_PID}${STEAM_WINDOW_PIDS}"
 }
 
-# The end of one of Steam's logs, from <since> on.
+# The end of one of Steam's logs, from <since> on. Nothing before the first
+# start, when there is no log yet.
 steam_log() {
-  tail -c 300000 "$(steam_dir)/logs/$1" 2>/dev/null | tr -d '\r' \
+  { tail -c 300000 "$(steam_dir)/logs/$1" 2>/dev/null || true; } | tr -d '\r' \
     | awk -v since="$2" 'substr($0, 1, 1) == "[" && substr($0, 2, 19) >= since'
 }
 
@@ -255,6 +260,7 @@ report_state() {
   engine_outdated && fields+=("engine=outdated")
   [[ -n "$LAUNCHER_PID" ]] && fields+=("launcher=$LAUNCHER_PID")
   [[ -n "$BEAMMP_PID" ]] && fields+=("beammp=$BEAMMP_PID")
+  [[ -n "$GAME_PID" ]] && fields+=("game=$GAME_PID")
   emit state "$STEAM_STATE" "$text" "${fields[@]}"
 }
 

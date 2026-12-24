@@ -57,6 +57,13 @@ enum Questions {
       buttons: ["Move"])
   }
 
+  static var quitWhileMoving: Question {
+    Question(
+      title: "Your game is still being moved",
+      text: "If you quit now, delete the unfinished copy in the new place. Your game stays in the old one.",
+      buttons: ["Quit Anyway"], destructive: 0)
+  }
+
   static var goBack: Question {
     Question(
       title: "Go back to the previous Wine and DXMT?",

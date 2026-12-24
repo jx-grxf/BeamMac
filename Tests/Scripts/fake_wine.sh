@@ -55,6 +55,7 @@ client() {
   local how
   how="$(next starts)"
   echo "start $how" >>"$FAKE/events"
+  [[ -e "$FAKE/slow" ]] && sleep 1.5
   mkdir -p "$LOGS"
   say bootstrap_log 'Startup - Steam Client launched with: "C:\Program Files (x86)\Steam\steam.exe" -silent'
   case "$how" in

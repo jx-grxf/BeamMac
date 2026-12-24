@@ -25,11 +25,16 @@ BEAMNG_APPID=284160
 
 # Every download is pinned to a checksum. Sikarugir deletes old wrapper
 # templates within weeks, so each part names further versions or sources that
-# are tried in order. Entries are "<version> <sha256> <url>".
+# are tried in order. Entries are "<version> <sha256> <url> [url ...]"; every
+# address has the same file. MIRROR holds unchanged copies of what may be passed
+# on. The template and Steam are missing there on purpose: nobody may
+# redistribute Apple's D3DMetal or Valve's client.
 SIKARUGIR="https://github.com/Sikarugir-App"
+MIRROR="https://cdn.johannesgrof.me/beammac"
+# Only this Wine: with 10.0_6 the current Steam never gets to its login window.
+# Sikarugir has kept its old engines so far, unlike the templates.
 WINE_SOURCES=(
-  "10.0_8 2a6bcf2a3bf13cddf825599b6bc1e3659cbf71e1282c6d77141a92f6ac8d4c68 $SIKARUGIR/Engines/releases/download/v1.0/WS12WineSikarugir10.0_8.tar.xz"
-  "10.0_6 9da7ee0cbf386522f3a9906943726d9c3c125dbbd9ab120e3cde80e88d6091b2 $SIKARUGIR/Engines/releases/download/v1.0/WS12WineSikarugir10.0_6.tar.xz"
+  "10.0_8 2a6bcf2a3bf13cddf825599b6bc1e3659cbf71e1282c6d77141a92f6ac8d4c68 $SIKARUGIR/Engines/releases/download/v1.0/WS12WineSikarugir10.0_8.tar.xz $MIRROR/WS12WineSikarugir10.0_8.tar.xz"
 )
 # The wrapper template carries the dylibs the engine links against and Apple's
 # D3DMetal. 1.0.30 has the same D3DMetal (4.0b3) as 1.0.24, which BeamMac 0.1
@@ -39,16 +44,20 @@ TEMPLATE_SOURCES=(
   "1.0.31 39f8d3ee1bfbb6f106cddef7a6106159b49d4ac5427e7f138f1284e7091a81f5 $SIKARUGIR/Wrapper/releases/download/v1.0/Template-1.0.31.tar.xz"
 )
 # Without a template the same dylibs come out of a WineHQ build for macOS. It
-# has neither D3DMetal nor GStreamer; BeamNG runs on DXMT without both.
+# has neither D3DMetal nor GStreamer, which Wine uses to play videos; DXMT needs
+# neither. Checked up to Steam's login window, not in the game.
 LIBRARY_SOURCES=(
-  "11.0_1 b50dc50ec7f41d58b115a6b685d4d1315ba3c797bd3aa0f49213f2703cb82388 https://github.com/Gcenx/macOS_Wine_builds/releases/download/11.0_1/wine-stable-11.0_1-macos-x64.tar.xz"
+  "11.0_1 b50dc50ec7f41d58b115a6b685d4d1315ba3c797bd3aa0f49213f2703cb82388 https://github.com/Gcenx/macOS_Wine_builds/releases/download/11.0_1/wine-stable-11.0_1-macos-x64.tar.xz $MIRROR/wine-stable-11.0_1-macos-x64.tar.xz"
 )
 # DXMT from its main branch: the build inside the template crashes BeamNG 0.40
 # while a level loads (a command helper used its device before it was set).
 # On top of it the fork's dxgi.maxFrameLatency, which overrides how many frames
 # the game lets the CPU queue ahead of the GPU.
 DXMT_VERSION="v0.80-267-ga945c2b"
-DXMT_URL="https://github.com/jx-grxf/BeamMac/releases/download/dxmt-a945c2b/dxmt-a945c2b.tar.xz"
+DXMT_URLS=(
+  "https://github.com/jx-grxf/BeamMac/releases/download/dxmt-a945c2b/dxmt-a945c2b.tar.xz"
+  "$MIRROR/dxmt-a945c2b.tar.xz"
+)
 DXMT_SHA="5fa213a805298ee3a2f3e5c531602106d68563043c09009e13659233673388c8"
 # The same installer on Valve's three CDNs.
 STEAM_SETUP_URLS=(
@@ -217,6 +226,8 @@ wine_env() {
     game) export DXMT_METALFX_SPATIAL_SWAPCHAIN=0 DXMT_ENABLE_NVEXT=1 ;;
     *) export DXMT_METALFX_SPATIAL_SWAPCHAIN=0 ;;
   esac
+  # Wine would put a Steam.desktop file nobody can open on the Mac's desktop.
+  export WINEDLLOVERRIDES="winemenubuilder.exe=d;${WINEDLLOVERRIDES:-}"
   export MTL_HUD_ENABLED="${BEAMNG_HUD:-0}"
   if [[ "$PACK" == 1 ]]; then
     export WINEMSYNC=1

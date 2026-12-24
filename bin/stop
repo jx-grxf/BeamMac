@@ -55,7 +55,7 @@ end_steam() {
   log stop.steam "Closing Steam" "Beende Steam"
   local since start=$SECONDS
   since="$(stamp)"
-  HANDOFF_LIMIT=10 hand_to_steam -shutdown || true
+  HANDOFF_LIMIT=20 hand_to_steam -shutdown || true
   while true; do
     if wait_gone STEAM_PID 2; then return 0; fi
     if (( SECONDS - start < STEAM_LIMIT_CLOUD )) && steam_uploading "$since"; then

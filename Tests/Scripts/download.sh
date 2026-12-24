@@ -91,6 +91,14 @@ check "a .part that is too long starts over" run "$SHA" "$URL/file"
 check "  file is complete" intact
 
 fresh
+check "an unreachable server is replaced by the next one" run "$SHA" "http://127.0.0.1:1/file" "$URL/file"
+check "  file is complete" intact
+
+fresh
+check "the next server finishes the half of the first" run "$SHA" "$URL/cutalways" "$URL/file"
+check "  file is complete" intact
+
+fresh
 check "no server is a connection error" fails_with download.connection "$SHA" "http://127.0.0.1:1/file"
 check "a lost connection outweighs a 404" fails_with download.connection "$SHA" "http://127.0.0.1:1/file" "$URL/gone"
 

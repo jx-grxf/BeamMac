@@ -126,6 +126,12 @@ final class AppModel {
     }
   }
 
+  /// Asked before BeamMac quits. A half copy would be left behind.
+  func mayQuit() -> Bool {
+    guard case .move = activity else { return true }
+    return Questions.quitWhileMoving.ask() != nil
+  }
+
   // MARK: Polling
 
   func startPolling() {
@@ -144,7 +150,7 @@ final class AppModel {
       while !Task.isCancelled {
         await self?.refresh()
         await self?.superviseBackgroundStart()
-        try? await Task.sleep(for: .seconds(self?.steam.state == .running ? 10 : 3))
+        try? await Task.sleep(for: .seconds(self?.steam.state == .running ? 5 : 3))
       }
     }
   }
@@ -154,8 +160,9 @@ final class AppModel {
     // A move changes the files this looks at.
     if case .move = activity { return announce() }
     guard let home else { return }
+    let last = steam
     let state = await Task.detached {
-      let steam = SteamStatus.read(home: home)
+      let steam = SteamStatus.read(home: home, last: last)
       return (
         steam: steam,
         transfer: steam.map { $0.state != .off } == true ? SteamManifest.transfer(at: home.appManifest) : nil,
@@ -241,7 +248,8 @@ final class AppModel {
     await launch(settings.arguments + (multiplayer ? ["--multiplayer"] : []))
   }
 
-  /// BeamNG's own launcher with its renderer choice and safe mode.
+  /// BeamNG's own launcher with its renderer choice and safe mode. Restarts
+  /// Steam, and so does the next normal start.
   func openLauncher() async {
     guard activity == nil else { return }
     await launch(settings.arguments + ["--launcher"])
@@ -279,7 +287,10 @@ final class AppModel {
     let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] ?? []
     let owners = Set(windows.compactMap { $0[kCGWindowOwnerPID as String] as? pid_t })
     for pid in status.windowOwners where owners.contains(pid) {
-      NSRunningApplication(processIdentifier: pid)?.activate()
+      guard let app = NSRunningApplication(processIdentifier: pid) else { continue }
+      // Since macOS 14 the active app has to hand over the front.
+      NSApp.yieldActivation(to: app)
+      app.activate(from: .current)
     }
   }
 
@@ -299,7 +310,8 @@ final class AppModel {
   /// Steam would otherwise keep running without a window or a Dock icon. A
   /// download, a client update and the game go on without BeamMac.
   private func stopSteamOnQuit() {
-    guard let home, transfer == nil, !runner.isBusy else { return }
+    // A script may still be waiting for the login; bin/stop ends it as well.
+    guard let home, transfer == nil else { return }
     switch steam.state {
     case .starting, .login, .ready, .stuck: runner.launch(script: home.script("stop"), home: home.root)
     default: break

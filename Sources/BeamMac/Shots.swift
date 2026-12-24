@@ -214,17 +214,16 @@ enum Shots {
   private static func shoot(alert question: Question, _ name: String, _ directory: URL) async {
     guard isWanted(name) else { return }
     let alert = question.alert
-    // An alert window alone stays empty until runModal, so it becomes a sheet
-    // of a window nobody sees.
-    let parent = ShotWindow(
-      contentRect: NSRect(x: 200, y: 200, width: 700, height: 500), styleMask: [.titled], backing: .buffered, defer: false)
-    parent.isReleasedWhenClosed = false
-    parent.orderBack(nil)
-    alert.beginSheetModal(for: parent, completionHandler: nil)
-    try? await Task.sleep(for: .milliseconds(600))
-    await capture(alert.window, name, directory)
-    parent.endSheet(alert.window)
-    parent.orderOut(nil)
+    alert.layout()
+    // An alert's own window stays empty until runModal, so its content moves.
+    guard let content = alert.window.contentView else { return }
+    let window = ShotWindow(
+      contentRect: NSRect(origin: .zero, size: content.frame.size), styleMask: [.titled, .fullSizeContentView],
+      backing: .buffered, defer: false)
+    window.titlebarAppearsTransparent = true
+    window.contentView = content
+    window.center()
+    await capture(window, name, directory)
   }
 
   private static func isWanted(_ name: String) -> Bool {
@@ -237,7 +236,7 @@ enum Shots {
   private static func capture(_ window: NSWindow, _ name: String, _ directory: URL) async {
     window.isReleasedWhenClosed = false
     window.ignoresMouseEvents = true
-    if window.sheetParent == nil { window.orderBack(nil) }
+    window.orderBack(nil)
     try? await Task.sleep(for: .milliseconds(900))
     let variant = value(after: "--variant").map { "-" + $0 } ?? ""
     let file = directory.appending(path: name + variant + ".png")

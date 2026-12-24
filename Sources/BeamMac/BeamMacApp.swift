@@ -12,6 +12,12 @@ enum Main {
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
+  weak var model: AppModel?
+
+  func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+    model?.mayQuit() == false ? .terminateCancel : .terminateNow
+  }
+
   // Before the first window, which would otherwise flash in the other look.
   func applicationWillFinishLaunching(_ notification: Notification) { Appearance.stored.apply() }
 }
@@ -27,7 +33,10 @@ struct BeamMacApp: App {
       RootView()
         .environment(model)
         .environment(navigation)
-        .task { model.startPolling() }
+        .task {
+          delegate.model = model
+          model.startPolling()
+        }
     }
     .windowResizability(.contentSize)
     .windowToolbarStyle(.unified)

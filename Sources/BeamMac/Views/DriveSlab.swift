@@ -47,12 +47,13 @@ private struct SlabLabel<Leading: View, Trailing: View>: View {
       VStack(alignment: .leading, spacing: 2) {
         Text(situation.title)
           .font(.title2.weight(.semibold))
+          .lineLimit(1)
+          .minimumScaleFactor(0.8)
         Text(situation.detail)
           .monospacedDigit()
           .foregroundStyle(.secondary)
+          .lineLimit(2)
       }
-      .lineLimit(1)
-      .minimumScaleFactor(0.8)
       .accessibilityElement(children: .combine)
       Spacer(minLength: Theme.s2)
       trailing
