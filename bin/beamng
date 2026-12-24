@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Usage: bin/beamng [--d3dmetal|--wined3d] [--hud] [--stock] [--upscaler game|metalfx|off] [--steam-only|--install-game|--background] [--multiplayer] [--update-steam]
+# Usage: bin/beamng [--d3dmetal|--wined3d] [--hud] [--stock] [--upscaler game|metalfx|off] [--scale N] [--steam-only|--install-game|--background] [--multiplayer] [--update-steam]
 source "$(dirname "$0")/../lib/common.sh"
 
 # BeamNG 0.39+ defaults to DirectX 12, which DXMT and D3DMetal do not cover;
@@ -17,6 +17,7 @@ while [[ $# -gt 0 ]]; do
     --hud) export BEAMNG_HUD=1 ;;
     --upscaler) UPSCALER="${2:?--upscaler braucht game, metalfx oder off}"; shift ;;
     --no-metalfx) UPSCALER=off ;;
+    --scale) SCALE="${2:?--scale braucht den Faktor des Displays}"; shift ;;
     --stock) PACK=0; UPSCALER=off ;;
     --multiplayer) multiplayer=1 ;;
     # Starts Steam if needed and brings its window up; a running client
@@ -35,7 +36,7 @@ done
 
 [[ -f "$(steam_exe)" ]] || die "Steam fehlt. Erst bin/setup ausführen."
 # bin/beammp reads these; whoever starts the wineserver first decides MSync for it.
-export BEAMNG_BACKEND="$BACKEND" BEAMNG_UPSCALER="$UPSCALER" BEAMNG_PACK="$PACK"
+export BEAMNG_BACKEND="$BACKEND" BEAMNG_UPSCALER="$UPSCALER" BEAMNG_PACK="$PACK" BEAMNG_SCALE="$SCALE"
 mkdir -p "$DATA/logs"
 update_engine_bundles
 case "$UPSCALER" in
@@ -43,11 +44,12 @@ case "$UPSCALER" in
   game|off) set_game_retina y ;;
   *) die "unbekannte Hochskalierung: $UPSCALER" ;;
 esac
+set_steam_retina
 
 # The game inherits its environment from steam.exe, not from this script.
 # A Steam started with the same backend, HUD and MetalFX setting can take the
 # launch as is; dxmt.conf is read by the game itself on every start.
-session="$BACKEND hud=${BEAMNG_HUD:-0} upscaler=$UPSCALER pack=$PACK"
+session="$BACKEND hud=${BEAMNG_HUD:-0} upscaler=$UPSCALER pack=$PACK scale=$SCALE"
 session_file="$DATA/steam-session"
 # A second steam.exe hands its arguments to the running client and exits
 # within seconds. While that client is still starting up (BeamMac starts it in
@@ -85,6 +87,7 @@ echo "$session" >"$session_file"
 [[ -n "$multiplayer" ]] && "$(dirname "$0")/beammp" start
 
 log "Starte Steam (Backend: $BACKEND, HUD: ${BEAMNG_HUD:-0}, Hochskalierung: $UPSCALER, Game Pack: $PACK)"
-run_wine "$BACKEND" "$(steam_exe)" ${steam_args[@]+"${steam_args[@]}"} >"$DATA/logs/steam.log" 2>&1 &
+# Steam runs in Retina mode and would draw at half size without this.
+run_wine "$BACKEND" "$(steam_exe)" -forcedesktopscaling "$SCALE" ${steam_args[@]+"${steam_args[@]}"} >"$DATA/logs/steam.log" 2>&1 &
 disown
 log "Log: $DATA/logs/steam.log"

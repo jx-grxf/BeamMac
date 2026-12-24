@@ -45,6 +45,8 @@ UPSCALER="${BEAMNG_UPSCALER:-metalfx}"
 # MetalFX, frame pacing and low latency through the DXMT config the app writes.
 # 0 starts the game the way Wine alone would, to compare against.
 PACK="${BEAMNG_PACK:-1}"
+# Backing scale of the display the game opens on; the app passes the real one.
+SCALE="${BEAMNG_SCALE:-2}"
 
 # Each engine is an app bundle: macOS only enables Game Mode (CPU and GPU
 # priority, faster Bluetooth polling for controllers) for a process it can tie
@@ -239,6 +241,26 @@ set_game_retina() {
   {
     echo 'Windows Registry Editor Version 5.00'
     for exe in BeamNG.drive.x64.exe BeamNG.tech.x64.exe; do
+      echo
+      printf '[HKEY_CURRENT_USER\\Software\\Wine\\AppDefaults\\%s\\Mac Driver]\n' "$exe"
+      printf '"RetinaMode"="%s"\n' "$want"
+    done
+  } >"$reg"
+  run_wine "$BACKEND" regedit /S "$reg"
+  echo "$want" >"$state"
+}
+
+# Without Retina mode macOS stretches Steam's 1x window over the panel, which
+# blurs every line of text. In Retina mode Steam draws in pixels and scales its
+# UI back up with -forcedesktopscaling.
+set_steam_retina() {
+  local want=y state="$DATA/steam-retina"
+  [[ "$SCALE" == 1 ]] && want=n
+  [[ "$(cat "$state" 2>/dev/null)" == "$want" ]] && return 0
+  local reg="$DATA/steam-retina.reg"
+  {
+    echo 'Windows Registry Editor Version 5.00'
+    for exe in steam.exe steamwebhelper.exe; do
       echo
       printf '[HKEY_CURRENT_USER\\Software\\Wine\\AppDefaults\\%s\\Mac Driver]\n' "$exe"
       printf '"RetinaMode"="%s"\n' "$want"

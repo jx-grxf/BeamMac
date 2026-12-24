@@ -60,9 +60,7 @@ enum Upscaler: String, CaseIterable, Identifiable {
   /// The game sees the screen in pixels unless DXMT's MetalFX does the scaling.
   var rendersInPixels: Bool { self != .metalFX }
 
-  /// The BeamNG mode waits for Retina per game and a temporal upscaler under
-  /// DXMT; until then it rendered the world at a quarter of the pixels.
-  static var choices: [Upscaler] { [.metalFX, .off] }
+  static var choices: [Upscaler] { [.game, .metalFX, .off] }
 }
 
 extension NSScreen {
@@ -104,16 +102,16 @@ final class LaunchSettings {
       upscaler = saved
     } else {
       // Before the choice existed, MetalFX was a switch; off meant native.
-      upscaler = defaults.object(forKey: "metalFX") as? Bool == false ? .off : .metalFX
+      upscaler = defaults.object(forKey: "metalFX") as? Bool == false ? .off : .game
     }
     frameLimit = defaults.object(forKey: "frameLimit") as? Int ?? 60
     lowLatency = defaults.object(forKey: "lowLatency") as? Bool ?? true
     gamePack = defaults.object(forKey: "gamePack") as? Bool ?? true
-    if !Upscaler.choices.contains(upscaler) { upscaler = .metalFX }
+    if !Upscaler.choices.contains(upscaler) { upscaler = .game }
   }
 
   var arguments: [String] {
-    var args = [backend.flag]
+    var args = [backend.flag, "--scale", String(Int(Self.upscale))]
     if metalHUD { args.append("--hud") }
     if gamePack {
       args += ["--upscaler", upscaler.rawValue]

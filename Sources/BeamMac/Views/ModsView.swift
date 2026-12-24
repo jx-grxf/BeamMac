@@ -52,6 +52,14 @@ struct ModsView: View {
     .toolbar {
       ToolbarItemGroup {
         Button {
+          reload()
+        } label: {
+          Label("Aktualisieren", systemImage: "arrow.clockwise")
+        }
+        .help("Mod-Ordner neu einlesen")
+        .keyboardShortcut("r")
+
+        Button {
           importing = true
         } label: {
           Label("Mod hinzufügen", systemImage: "plus")
@@ -76,6 +84,15 @@ struct ModsView: View {
       guard let home = model.home else { return }
       await library.reload(home: home)
     }
+    // Mods often arrive through Finder or the game itself while BeamMac sits in the background.
+    .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+      reload()
+    }
+  }
+
+  private func reload() {
+    guard let home = model.home else { return }
+    Task { await model.mods.reload(home: home) }
   }
 
   @ViewBuilder
