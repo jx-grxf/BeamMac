@@ -11,13 +11,15 @@ final class AppModel {
   let mods = ModLibrary()
   let controllers = ControllerMonitor()
 
-  private(set) var steamRunning = false
-  private(set) var gameRunning = false
-  private(set) var launcherRunning = false
-  private(set) var beammpRunning = false
-  /// Set while Steam prepares the game. Steam gives no signal for that phase,
-  /// so the status falls back to "Steam läuft" after a few minutes.
-  private(set) var launchStarted: Date?
+  /// What Steam is doing. Everything the views show about it derives from this.
+  private(set) var steam = SteamStatus()
+  var steamRunning: Bool { steam.state != .off }
+  var gameRunning: Bool { steam.state == .running }
+  var launcherRunning: Bool { steam.state == .launcher }
+  var beammpRunning: Bool { steam.beammpRunning }
+  var steamBootstrapping: Bool { steam.state == .updating }
+  /// Set while Steam prepares the game, with or without a script waiting for it.
+  var launchStarted: Date? { steam.state == .launching ? .now : nil }
   private(set) var engineInstalled = false
   private(set) var steamInstalled = false
   private(set) var gameInstalled = false
@@ -25,7 +27,6 @@ final class AppModel {
   private(set) var shaderCacheSize: Int64 = 0
   /// A BeamNG download or install Steam is running.
   private(set) var transfer: GameTransfer?
-  private(set) var steamBootstrapping = false
   private(set) var steamLoggedIn = false
   private(set) var rosettaInstalled = FileManager.default.fileExists(atPath: AppModel.rosettaRuntime)
   private(set) var freeSpace: Int64?
@@ -47,17 +48,30 @@ final class AppModel {
 
   var isSetUp: Bool { engineInstalled && steamInstalled }
 
+  /// The disk with Wine and the game is not connected.
+  private(set) var diskMissing = false
+
   private var polling: Task<Void, Never>?
+  /// Starts of Steam without anyone waiting for them, until it is up.
+  private var backgroundStarts = 0
+  private static let maxBackgroundStarts = 3
+  private var awake: (any NSObjectProtocol)?
 
   func startPolling() {
     guard polling == nil else { return }
     controllers.start()
+    NotificationCenter.default.addObserver(
+      forName: NSApplication.willTerminateNotification, object: nil, queue: .main
+    ) { [weak self] _ in
+      MainActor.assumeIsolated { self?.stopSteamOnQuit() }
+    }
     polling = Task { [weak self] in
       await self?.refresh()
       await self?.startSteamInBackground()
       while !Task.isCancelled {
         await self?.refresh()
-        try? await Task.sleep(for: .seconds(3))
+        await self?.superviseBackgroundStart()
+        try? await Task.sleep(for: .seconds(self?.gameRunning == true ? 10 : 3))
       }
     }
   }
@@ -67,11 +81,11 @@ final class AppModel {
     guard let home else { return }
     let measureCache = cacheMeasured.map { -$0.timeIntervalSinceNow > 30 } ?? true
     let state = await Task.detached {
-      let processes = ProcessSnapshot.capture(home: home)
+      let steam = SteamStatus.read(home: home)
       return (
-        processes: processes,
-        transfer: processes.steam ? SteamManifest.transfer(at: home.appManifest) : nil,
-        bootstrapping: processes.steam && SteamBootstrap.isChecking(log: home.bootstrapLog),
+        steam: steam,
+        transfer: steam.map { $0.state != .off } == true ? SteamManifest.transfer(at: home.appManifest) : nil,
+        diskMissing: home.diskMissing,
         engine: home.engineInstalled,
         steamInstalled: home.steamInstalled,
         gameInstalled: home.gameInstalled,
@@ -81,27 +95,19 @@ final class AppModel {
         cache: measureCache ? home.shaderCache.directorySize() : nil
       )
     }.value
-    steamRunning = state.processes.steam
-    if let pid = state.processes.launcher, !launcherRunning {
-      // The launcher opens behind BeamMac; Wine windows have no bundle ID,
-      // so activate the process that owns it.
-      NSRunningApplication(processIdentifier: pid)?.activate()
+    if let latest = state.steam {
+      // Steam's windows open behind BeamMac, where a login or a question about
+      // the cloud looks like a start that hangs.
+      if latest.state.needsUser, latest.state != steam.state { bringSteamForward(latest) }
+      steam = latest
     }
-    launcherRunning = state.processes.launcher != nil
-    gameRunning = state.processes.game
-    beammpRunning = state.processes.beammp
     transfer = state.transfer
-    steamBootstrapping = state.bootstrapping
-    // An update keeps the launch pending; Steam starts the game once it is done.
-    if gameRunning || !steamRunning
-      || (transfer == nil && launchStarted.map({ -$0.timeIntervalSinceNow > 300 }) == true)
-    {
-      launchStarted = nil
-    }
+    keepAwake(transfer.map { !$0.paused } == true)
+    diskMissing = state.diskMissing
     engineInstalled = state.engine
     steamInstalled = state.steamInstalled
     gameInstalled = state.gameInstalled
-    steamLoggedIn = state.loggedIn
+    steamLoggedIn = state.loggedIn && steam.state != .login
     rosettaInstalled = state.rosetta
     freeSpace = state.freeSpace
     if let cache = state.cache {
@@ -126,20 +132,90 @@ final class AppModel {
     do {
       try game.write(to: home.userFolder(), gameDirectory: home.gameDirectory, launch: settings)
     } catch {
-      runner.report("Spiel-Einstellungen konnten nicht gespeichert werden: \(error.localizedDescription)")
+      let file = gameSettingsFile(home)
+      if FileManager.default.fileExists(atPath: file.path) {
+        runner.fail(.settingsUnreadable, "BeamNG's settings.json cannot be read.", ["path": file.path])
+      } else {
+        runner.report("Spiel-Einstellungen konnten nicht gespeichert werden: \(error.localizedDescription)")
+      }
       return
     }
-    // The script restarts Steam and returns once it runs; the game follows later.
+    // Returns once the game runs, or with the reason why it does not.
     let arguments = settings.arguments + (multiplayer ? ["--multiplayer"] : [])
     let title = multiplayer ? "BeamNG mit BeamMP wird gestartet" : "BeamNG wird gestartet"
-    if await runner.run(title, script: home.script("beamng"), arguments: arguments, home: home.root) {
-      launchStarted = .now
-    }
+    await runner.run(title, script: home.script("beamng"), arguments: arguments, home: home.root)
     await refresh()
   }
 
+  private func gameSettingsFile(_ home: BeamMacHome) -> URL {
+    home.userFolder().appending(path: "settings/settings.json")
+  }
+
+  /// Puts a settings.json that no longer parses aside; BeamNG writes a new one.
+  func resetGameSettings() {
+    guard let home else { return }
+    let file = gameSettingsFile(home)
+    let stamp = Date.now.formatted(.iso8601.dateSeparator(.omitted).timeSeparator(.omitted))
+    do {
+      try FileManager.default.moveItem(at: file, to: file.deletingLastPathComponent().appending(path: "settings-\(stamp).broken.json"))
+      runner.clearFailure()
+    } catch {
+      runner.report(error.localizedDescription)
+    }
+  }
+
+  /// Windows of Wine programs have no bundle id, so find the process that has
+  /// one on screen.
+  private func bringSteamForward(_ status: SteamStatus) {
+    let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] ?? []
+    let owners = Set(windows.compactMap { $0[kCGWindowOwnerPID as String] as? pid_t })
+    for pid in status.windowOwners where owners.contains(pid) {
+      NSRunningApplication(processIdentifier: pid)?.activate()
+    }
+  }
+
+  /// For a button next to "Steam is waiting for you".
+  func showSteamWindow() { bringSteamForward(steam) }
+
+  /// A 55 GB download should not stop because nobody touches the Mac.
+  private func keepAwake(_ on: Bool) {
+    if on, awake == nil {
+      awake = ProcessInfo.processInfo.beginActivity(options: .idleSystemSleepDisabled, reason: "Steam downloads BeamNG")
+    } else if !on, let activity = awake {
+      ProcessInfo.processInfo.endActivity(activity)
+      awake = nil
+    }
+  }
+
+  /// Steam would otherwise keep running without a window or a Dock icon. A
+  /// download, a client update and the game go on without BeamMac.
+  private func stopSteamOnQuit() {
+    guard let home, transfer == nil, !runner.isBusy else { return }
+    switch steam.state {
+    case .starting, .login, .ready, .stuck: runner.launch(script: home.script("stop"), home: home.root)
+    default: break
+    }
+  }
+
   private func startSteamInBackground() async {
-    guard prestartSteam, let home, isSetUp, gameInstalled, !steamRunning, !runner.isBusy else { return }
+    guard prestartSteam, isSetUp, gameInstalled, !steamRunning else { return }
+    await backgroundStart()
+  }
+
+  /// Nobody waits for the background start, so a Steam that hangs or does not
+  /// come back from its own update is started again here.
+  private func superviseBackgroundStart() async {
+    guard backgroundStarts > 0 else { return }
+    switch steam.state {
+    case .off, .stuck: if backgroundStarts < Self.maxBackgroundStarts { await backgroundStart() }
+    case .starting, .updating, .stopping: break
+    default: backgroundStarts = 0
+    }
+  }
+
+  private func backgroundStart() async {
+    guard let home, !runner.isBusy else { return }
+    backgroundStarts += 1
     try? settings.writeDXMTConfig(to: home.dxmtConfig)
     await runner.run("Steam startet im Hintergrund", script: home.script("beamng"), arguments: settings.arguments + ["--background"], home: home.root)
     await refresh()
@@ -184,15 +260,39 @@ final class AppModel {
 
   func stopAll() async {
     guard let home else { return }
+    backgroundStarts = 0
     await runner.run("Wird beendet", script: home.script("stop"), home: home.root)
     await refresh()
   }
 
+  /// Continues where the last run stopped, and repairs or updates the engine.
+  /// Ends Steam first; with the game running it fails with `.setupGameRunning`.
   func runSetup() async {
     guard let home else { return }
-    if steamRunning { await stopAll() }
     await runner.run("Setup läuft", script: home.script("setup"), home: home.root)
     await refresh()
+  }
+
+  /// Ends the setup or start that is running. Steam stays as it is.
+  func cancel() {
+    guard let home else { return }
+    runner.cancel(home: home)
+  }
+
+  /// Removes Wine and the downloads, with <everything> also Steam, BeamNG, mods
+  /// and saves. Ask first: the script does not.
+  func uninstall(everything: Bool) async {
+    guard let home else { return }
+    backgroundStarts = 0
+    let ok = await runner.run(
+      "Wird entfernt", script: home.script("uninstall"), arguments: [everything ? "--all" : "--engine"], home: home.root)
+    if ok && everything { onboardingSkipped = false }
+    await refresh()
+  }
+
+  func installedSize() async -> Int64 {
+    guard let home else { return 0 }
+    return await Task.detached { home.root.directorySize() }.value
   }
 
   func openWineConfiguration() async {
@@ -215,8 +315,9 @@ final class AppModel {
     panel.canCreateDirectories = true
     panel.message = "Ordner für Wine, Steam und BeamNG auswählen"
     guard panel.runModal() == .OK, let url = panel.url, let current = home else { return }
-    UserDefaults.standard.set(url.path, forKey: "dataRoot")
-    home = BeamMacHome(scripts: current.scripts, root: url)
+    let root = BeamMacHome.dataRoot(in: url)
+    UserDefaults.standard.set(root.path, forKey: "dataRoot")
+    home = BeamMacHome(scripts: current.scripts, root: root)
     Task { await refresh() }
   }
 

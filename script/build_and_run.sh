@@ -37,9 +37,17 @@ fi
 rm -rf "$APP_BUNDLE"
 mkdir -p "$APP_BUNDLE/Contents/MacOS" "$APP_BUNDLE/Contents/Resources"
 cp "$BIN_PATH/$APP_NAME" "$APP_BUNDLE/Contents/MacOS/$APP_NAME"
+# swift build stamps the deployment target as the SDK version, and macOS keeps
+# apps built with an old SDK on the old look.
+vtool -set-build-version macos 14.0 "$(xcrun --sdk macosx --show-sdk-version)" -replace \
+  -output "$APP_BUNDLE/Contents/MacOS/$APP_NAME" "$APP_BUNDLE/Contents/MacOS/$APP_NAME"
 cp "$ICON_DIR/AppIcon.icns" "$APP_BUNDLE/Contents/Resources/AppIcon.icns"
 mkdir -p "$APP_BUNDLE/Contents/Resources/BeamMac"
 cp -R bin lib config "$APP_BUNDLE/Contents/Resources/BeamMac/"
+# Localizable.strings per language; macOS picks one from the folder names.
+for strings in Resources/*.lproj; do
+  [[ -d "$strings" ]] && cp -R "$strings" "$APP_BUNDLE/Contents/Resources/"
+done
 
 # Development builds also know the checkout, so an install that lives there
 # keeps its data. Release builds keep everything in Application Support.
@@ -53,6 +61,7 @@ cat >"$APP_BUNDLE/Contents/Info.plist" <<PLIST
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+  <key>CFBundleDevelopmentRegion</key><string>en</string>
   <key>CFBundleName</key><string>$APP_NAME</string>
   <key>CFBundleDisplayName</key><string>$APP_NAME</string>
   <key>CFBundleIdentifier</key><string>$BUNDLE_ID</string>
@@ -98,6 +107,6 @@ case "$MODE" in
     [[ -n "${BEAMMAC_SIGN_IDENTITY:-}" ]] && codesign --force --timestamp --sign "$BEAMMAC_SIGN_IDENTITY" "$dmg"
     echo "$dmg"
     ;;
-  *) echo "unbekannter Modus: $MODE" >&2; exit 1 ;;
+  *) echo "unknown mode: $MODE" >&2; exit 1 ;;
 esac
 echo "$APP_BUNDLE"

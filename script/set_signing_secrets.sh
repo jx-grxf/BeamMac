@@ -16,7 +16,7 @@ read -rsp "Passwort der .p12: " password
 echo
 
 identity="$(security find-identity -v -p codesigning | sed -n 's/.*"\(Developer ID Application: [^"]*\)".*/\1/p' | head -1)"
-[[ -n "$identity" ]] || { echo "Keine Developer ID Application im Schlüsselbund" >&2; exit 1; }
+[[ -n "$identity" ]] || { echo "No Developer ID Application in the keychain" >&2; exit 1; }
 
 key_file="$(find "$HOME/.appstoreconnect/private_keys" -name 'AuthKey_*.p8' 2>/dev/null | head -1)"
 [[ -n "$key_file" ]] || { echo "Kein AuthKey_*.p8 in ~/.appstoreconnect/private_keys" >&2; exit 1; }
@@ -31,4 +31,4 @@ set_secret BEAMMAC_SIGN_P12_PASSWORD "$password"
 set_secret BEAMMAC_NOTARY_KEY_ID "$key_id"
 set_secret BEAMMAC_NOTARY_ISSUER_ID "$issuer"
 set_secret BEAMMAC_NOTARY_KEY_P8_BASE64 "$(base64 -i "$key_file")"
-echo "Fertig. Lösch die .p12 jetzt: rm \"$p12\""
+echo "Done. Delete the .p12 now: rm \"$p12\""

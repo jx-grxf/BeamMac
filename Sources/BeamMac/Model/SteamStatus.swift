@@ -56,70 +56,51 @@ enum SteamManifest {
   }
 }
 
-enum SteamBootstrap {
-  /// True while the bootstrapper of the latest Steam start still checks for a
-  /// client update. Under Wine that check can sit in a 60 s timeout.
-  static func isChecking(log url: URL) -> Bool {
-    guard let handle = try? FileHandle(forReadingFrom: url) else { return false }
-    defer { try? handle.close() }
-    let size = (try? handle.seekToEnd()) ?? 0
-    try? handle.seek(toOffset: size > 16_384 ? size - 16_384 : 0)
-    guard let data = try? handle.readToEnd() else { return false }
-    let text = String(decoding: data, as: UTF8.self)
-    guard let start = text.range(of: "Startup - Steam Client launched", options: .backwards) else { return false }
-    let run = text[start.upperBound...]
-    return run.contains("Checking for available updates") && !run.contains("Verification complete")
+/// One look at Steam through `bin/steam status`, so the app and the scripts
+/// always agree on what it is doing.
+struct SteamStatus: Equatable, Sendable {
+  var state: SteamState = .off
+  /// Which step an update, a login or a launch is at, for the log.
+  var phase = ""
+  /// Share of a client update that is loaded, while the size is known.
+  var updateFraction: Double?
+  /// Set for `.question`: cloud-conflict, cloud-failed or other.
+  var question: String?
+  /// Processes that may own one of Steam's windows, BeamNG's launcher included.
+  var windowOwners: [pid_t] = []
+  var beammpRunning = false
+  /// The app brought a newer Wine or DXMT; `runSetup` installs it.
+  var engineOutdated = false
+
+  init() {}
+
+  init?(message: ScriptMessage) {
+    guard let state = message.state else { return nil }
+    self.state = state
+    let values = message.values
+    phase = values["task"] ?? values["phase"] ?? ""
+    if let done = Double(values["done"] ?? ""), let total = Double(values["total"] ?? ""), total > 0 {
+      updateFraction = min(1, done / total)
+    }
+    question = values["question"]
+    windowOwners = "\(values["windows"] ?? "") \(values["launcher"] ?? "")".split(separator: " ").compactMap { pid_t($0) }
+    beammpRunning = values["beammp"] != nil
+    engineOutdated = values["engine"] == "outdated"
   }
-}
 
-/// One `ps` call per refresh instead of a pgrep per process. Wine shows Windows
-/// processes by their C:\ path, so the game and launcher only count while our
-/// own wineserver runs; that keeps CrossOver or Whisky installs out.
-struct ProcessSnapshot {
-  var steam = false
-  var game = false
-  var launcher: pid_t?
-  var beammp = false
-
-  static func capture(home: BeamMacHome) -> ProcessSnapshot {
+  static func read(home: BeamMacHome) -> SteamStatus? {
     let process = Process()
-    process.executableURL = URL(fileURLWithPath: "/bin/ps")
-    process.arguments = ["-axww", "-o", "pid=,command="]
+    process.executableURL = URL(fileURLWithPath: "/bin/bash")
+    process.arguments = [home.script("steam").path, "status"]
+    process.environment = ScriptRunner.environment(home: home.root)
     let pipe = Pipe()
     process.standardOutput = pipe
-    do {
-      try process.run()
-    } catch {
-      return ProcessSnapshot()
-    }
+    process.standardError = FileHandle.nullDevice
+    guard (try? process.run()) != nil else { return nil }
     let data = pipe.fileHandleForReading.readDataToEndOfFile()
     process.waitUntilExit()
-
-    let engines = home.root.appending(path: "engines").path
-    let steamExe = home.steamDirectory.appending(path: "steam.exe").path
-    var snapshot = ProcessSnapshot()
-    var ownServer = false
-    var game = false
-    var launcher: pid_t?
-  var beammp = false
-    for line in String(decoding: data, as: UTF8.self).split(separator: "\n") {
-      let trimmed = line.drop { $0 == " " }
-      guard let space = trimmed.firstIndex(of: " ") else { continue }
-      let command = trimmed[space...]
-      if command.contains(engines) && command.contains("wineserver") { ownServer = true }
-      if command.contains(steamExe) { snapshot.steam = true }
-      if command.localizedCaseInsensitiveContains("BeamMP-Launcher.exe") {
-        snapshot.beammp = true
-      } else if command.localizedCaseInsensitiveContains("BeamNG.drive.x64.exe") {
-        game = true
-      } else if command.localizedCaseInsensitiveContains("\\BeamNG.drive.exe") {
-        launcher = pid_t(trimmed[..<space])
-      }
-    }
-    if ownServer {
-      snapshot.game = game
-      snapshot.launcher = launcher
-    }
-    return snapshot
+    return String(decoding: data, as: UTF8.self).split(separator: "\n")
+      .compactMap { ScriptMessage(line: String($0)) }
+      .compactMap(SteamStatus.init(message:)).last
   }
 }

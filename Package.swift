@@ -10,16 +10,19 @@ let package = Package(
   products: [
     .executable(name: "BeamMac", targets: ["BeamMac"])
   ],
+  dependencies: [
+    .package(url: "https://github.com/sparkle-project/Sparkle", exact: "2.9.2")
+  ],
   targets: [
     .executableTarget(
       name: "BeamMac",
+      dependencies: [.product(name: "Sparkle", package: "Sparkle")],
       path: "Sources/BeamMac"
     ),
-    // Design drafts with sample data. script/design_lab.sh runs them; the app never contains them.
-    .executableTarget(
-      name: "DesignLab",
-      path: "Sources/DesignLab",
-      exclude: ["Localizable.xcstrings", "Icon"]
+    .testTarget(
+      name: "BeamMacTests",
+      dependencies: ["BeamMac"],
+      path: "Tests/BeamMacTests"
     ),
   ]
 )

@@ -18,15 +18,31 @@ DATA="$BEAMMAC_HOME/data"
 CONFIG="$ROOT/config"
 PREFIX="$DATA/prefix"
 
+source "$ROOT/lib/messages.sh"
+source "$ROOT/lib/download.sh"
+
 BEAMNG_APPID=284160
 
-WINE_URL="https://github.com/Sikarugir-App/Engines/releases/download/v1.0/WS12WineSikarugir10.0_8.tar.xz"
-WINE_SHA="2a6bcf2a3bf13cddf825599b6bc1e3659cbf71e1282c6d77141a92f6ac8d4c68"
-# The wrapper template carries the dylibs the engine links against, plus
-# DXMT and D3DMetal builds that match this engine.
-TEMPLATE_VERSION="1.0.24"
-TEMPLATE_URL="https://github.com/Sikarugir-App/Wrapper/releases/download/v1.0/Template-$TEMPLATE_VERSION.tar.xz"
-TEMPLATE_SHA="4b5f89eeb9ef139936bdfad33d9b420b05ea4597cb7d63376674f7a8e171321c"
+# Every download is pinned to a checksum. Sikarugir deletes old wrapper
+# templates within weeks, so each part names further versions or sources that
+# are tried in order. Entries are "<version> <sha256> <url>".
+SIKARUGIR="https://github.com/Sikarugir-App"
+WINE_SOURCES=(
+  "10.0_8 2a6bcf2a3bf13cddf825599b6bc1e3659cbf71e1282c6d77141a92f6ac8d4c68 $SIKARUGIR/Engines/releases/download/v1.0/WS12WineSikarugir10.0_8.tar.xz"
+  "10.0_6 9da7ee0cbf386522f3a9906943726d9c3c125dbbd9ab120e3cde80e88d6091b2 $SIKARUGIR/Engines/releases/download/v1.0/WS12WineSikarugir10.0_6.tar.xz"
+)
+# The wrapper template carries the dylibs the engine links against and Apple's
+# D3DMetal. 1.0.30 has the same D3DMetal (4.0b3) as 1.0.24, which BeamMac 0.1
+# used; 1.0.31 comes with 4.0b4.
+TEMPLATE_SOURCES=(
+  "1.0.30 addfb59e7eebf19a8a5cd119f968c73c6ab81ef0b3f6b47d4ebc74383e920eca $SIKARUGIR/Wrapper/releases/download/v1.0/Template-1.0.30.tar.xz"
+  "1.0.31 39f8d3ee1bfbb6f106cddef7a6106159b49d4ac5427e7f138f1284e7091a81f5 $SIKARUGIR/Wrapper/releases/download/v1.0/Template-1.0.31.tar.xz"
+)
+# Without a template the same dylibs come out of a WineHQ build for macOS. It
+# has neither D3DMetal nor GStreamer; BeamNG runs on DXMT without both.
+LIBRARY_SOURCES=(
+  "11.0_1 b50dc50ec7f41d58b115a6b685d4d1315ba3c797bd3aa0f49213f2703cb82388 https://github.com/Gcenx/macOS_Wine_builds/releases/download/11.0_1/wine-stable-11.0_1-macos-x64.tar.xz"
+)
 # DXMT from its main branch: the build inside the template crashes BeamNG 0.40
 # while a level loads (a command helper used its device before it was set).
 # On top of it the fork's dxgi.maxFrameLatency, which overrides how many frames
@@ -34,7 +50,12 @@ TEMPLATE_SHA="4b5f89eeb9ef139936bdfad33d9b420b05ea4597cb7d63376674f7a8e171321c"
 DXMT_VERSION="v0.80-267-ga945c2b"
 DXMT_URL="https://github.com/jx-grxf/BeamMac/releases/download/dxmt-a945c2b/dxmt-a945c2b.tar.xz"
 DXMT_SHA="5fa213a805298ee3a2f3e5c531602106d68563043c09009e13659233673388c8"
-STEAM_SETUP_URL="https://cdn.cloudflare.steamstatic.com/client/installer/SteamSetup.exe"
+# The same installer on Valve's three CDNs.
+STEAM_SETUP_URLS=(
+  "https://cdn.cloudflare.steamstatic.com/client/installer/SteamSetup.exe"
+  "https://cdn.akamai.steamstatic.com/client/installer/SteamSetup.exe"
+  "https://cdn.fastly.steamstatic.com/client/installer/SteamSetup.exe"
+)
 
 # dxmt: DXMT for BeamNG, Steam on wined3d
 # d3dmetal: Apple's D3DMetal from the Game Porting Toolkit
@@ -63,73 +84,70 @@ engine_dir() {
 
 wine_bin() { echo "$(engine_dir "$1")/MacOS/wine"; }
 wineserver_bin() { echo "$(engine_dir "$1")/MacOS/wineserver"; }
-steam_dir() { echo "$PREFIX/drive_c/Program Files (x86)/Steam"; }
-steam_exe() { echo "$(steam_dir)/steam.exe"; }
+# Which Wine the engine is; installs from before 0.2 have no such file.
+WINE_VERSION_FILE="$ENGINES/wine.version"
 
-# pgrep takes a regex; paths like "Program Files (x86)" need escaping.
-regex_escape() { printf '%s' "$1" | sed 's/[][\\.*^$()+?{}|]/\\&/g'; }
-
-steam_running() { pgrep -qf "$(regex_escape "$(steam_exe)")"; }
-
-HANDOFF_TIMEOUT=30
-LOGIN_TIMEOUT=120
-
-# Steam sets ActiveUser once an account is logged in and clears it on quit.
-# Reading it through reg.exe sees the live value; user.reg lags behind.
-steam_logged_in() {
-  run_wine "$BACKEND" reg query 'HKCU\Software\Valve\Steam\ActiveProcess' /v ActiveUser 2>/dev/null \
-    | grep -q 'REG_DWORD[[:space:]]*0x0*[1-9a-f]'
-}
-
-wait_for_steam_login() {
-  local start=$SECONDS
-  steam_logged_in && return 0
-  log "Warte, bis Steam angemeldet ist"
-  while (( SECONDS - start < LOGIN_TIMEOUT )); do
-    steam_running || return 1
-    sleep 2
-    steam_logged_in && return 0
-  done
+# True if the installed Wine is one of the versions this BeamMac works with.
+wine_current() {
+  local entry installed
+  installed="$(cat "$WINE_VERSION_FILE" 2>/dev/null || echo 10.0_8)"
+  for entry in "${WINE_SOURCES[@]}"; do [[ "${entry%% *}" == "$installed" ]] && return 0; done
   return 1
 }
 
-# Steam's bootstrapper checks for client updates on every start, and under Wine
-# that first request hangs for a 60 s timeout. steam.cfg turns the check off;
-# once a week a start runs without it so the client stays current.
-STEAM_UPDATE_DAYS=7
-
-prepare_steam_bootstrap() {
-  local cfg marker="$DATA/steam-updated"
-  cfg="$(steam_dir)/steam.cfg"
-  if [[ "${1:-}" == force || ! -f "$marker" || -n "$(find "$marker" -mtime +"$STEAM_UPDATE_DAYS" 2>/dev/null)" ]]; then
-    rm -f "$cfg"
-    touch "$marker"
-    log "Steam sucht diesmal nach Updates"
-  else
-    printf 'BootStrapperInhibitAll=enable\nBootStrapperForceSelfUpdate=disable\n' >"$cfg"
-  fi
+# True if an app update brought a newer engine; bin/setup fetches what changed.
+engine_outdated() {
+  [[ -x "$(wine_bin dxmt)" && -f "$ENGINES/dxmt/version" ]] || return 1
+  [[ "$(cat "$ENGINES/dxmt/version")" != "$DXMT_VERSION" ]] || ! wine_current
 }
 
-# Steam Input off for BeamNG, set while Steam is not running because Steam
-# rewrites localconfig.vdf when it quits. With it on, Steam takes PlayStation
-# controllers for itself and hands them over through the overlay, which under
-# Wine never reaches the game.
-configure_steam_app() {
-  local f
-  for f in "$(steam_dir)"/userdata/*/config/localconfig.vdf; do
-    [[ -f "$f" ]] || continue
-    awk -v app="$BEAMNG_APPID" '
-      BEGIN { t5 = "\t\t\t\t\t"; t6 = t5 "\t" }
-      !inblk && $0 == t5 "\"" app "\"" { header = 1; print; next }
-      header && $0 == t5 "{" { header = 0; inblk = 1; print; next }
-      inblk && index($0, t6 "\"UseSteamControllerConfig\"") == 1 { next }
-      inblk && $0 == t5 "}" {
-        print t6 "\"UseSteamControllerConfig\"\t\t\"0\""
-        inblk = 0
-      }
-      { print }
-    ' "$f" >"$f.beammac" && mv "$f.beammac" "$f"
-  done
+steam_dir() { echo "$PREFIX/drive_c/Program Files (x86)/Steam"; }
+# The installer writes Steam.exe, the client's own update steam.exe. That only
+# matters on a disk that tells the two apart.
+steam_exe() {
+  local dir; dir="$(steam_dir)"
+  if [[ ! -f "$dir/steam.exe" && -f "$dir/Steam.exe" ]]; then echo "$dir/Steam.exe"; else echo "$dir/steam.exe"; fi
+}
+
+# One file per kind of work ("setup", "launch", "stop") holds the pid of the
+# script doing it, so two of them never touch the same files or start two Steams.
+lock_file() { echo "$BEAMMAC_HOME/$1.pid"; }
+
+lock_owner() {
+  local pid
+  pid="$(cat "$(lock_file "$1")" 2>/dev/null || true)"
+  [[ "$pid" =~ ^[0-9]+$ && "$pid" != "$$" ]] || return 1
+  # The pid may belong to something else after a crash or a reboot.
+  [[ "$(ps -o command= -p "$pid" 2>/dev/null || true)" == *bash*bin/* ]] || return 1
+  echo "$pid"
+}
+
+lock_held() { lock_owner "$1" >/dev/null; }
+
+take_lock() {
+  mkdir -p "$BEAMMAC_HOME"
+  echo $$ >"$(lock_file "$1")"
+  HELD_LOCKS+=" $1"
+  trap 'release_locks' EXIT
+}
+
+# end_script <lock>: ends the script holding a lock and what it is waiting for.
+# The script goes first, or it would report its child's end as a failure.
+end_script() {
+  local pid children child
+  pid="$(lock_owner "$1")" || return 1
+  children="$(ps -axo ppid=,pid= | awk -v root="$pid" '
+    { parent[$2] = $1 }
+    END { for (p in parent) for (q = parent[p]; q > 1; q = parent[q]) if (q == root) { print p; break } }')"
+  kill -TERM "$pid" 2>/dev/null || true
+  for child in $children; do kill -TERM "$child" 2>/dev/null || true; done
+  rm -f "$(lock_file "$1")"
+}
+
+HELD_LOCKS=""
+release_locks() {
+  local name
+  for name in $HELD_LOCKS; do rm -f "$(lock_file "$name")"; done
 }
 
 # steam.exe runs straight from the engine bundle and would sit in the Dock as
@@ -140,6 +158,8 @@ configure_steam_app() {
 # Contents/lib/wine/../../bin/wine, which macOS does not see as part of the
 # bundle: no name, no icon and no Game Mode. A copy of Info.plist next to the
 # binary makes bin/ a flat bundle of its own with the same identity.
+LSREGISTER=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
+
 engine_icon() {
   local icon
   for icon in "$ROOT/../AppIcon.icns" "$ROOT/Assets/AppIcon.icns"; do
@@ -160,7 +180,7 @@ finish_engine_bundle() {
   cp "$app/Contents/Info.plist" "$app/Contents/MacOS/Info.plist"
   # Launch Services caches bundle info and would keep the old Dock behavior.
   touch "$app"
-  /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$app" 2>/dev/null || true
+  "$LSREGISTER" -f "$app" 2>/dev/null || true
 }
 
 # Engines set up before finish_engine_bundle existed, or rewritten by bin/setup.
@@ -171,27 +191,6 @@ update_engine_bundles() {
     cmp -s "$app/Contents/Info.plist" "$app/Contents/MacOS/Info.plist" && continue
     finish_engine_bundle "$app"
   done
-}
-
-log() { printf '\033[1;36m==>\033[0m %s\n' "$*"; }
-# The app reads "[n/total]" from these lines to show setup progress.
-step() { printf '\033[1;36m==>\033[0m [%s/%s] %s\n' "$1" "$2" "$3"; }
-die() { printf '\033[1;31mFehler:\033[0m %s\n' "$*" >&2; exit 1; }
-
-fetch() {
-  local url="$1" sha="$2" dest="$3"
-  if [[ -f "$dest" ]] && [[ -z "$sha" || "$(shasum -a 256 "$dest" | cut -d' ' -f1)" == "$sha" ]]; then
-    return 0
-  fi
-  mkdir -p "$(dirname "$dest")"
-  log "Lade $(basename "$url")"
-  curl -fL# -o "$dest.part" "$url"
-  if [[ -n "$sha" ]]; then
-    local got
-    got="$(shasum -a 256 "$dest.part" | cut -d' ' -f1)"
-    [[ "$got" == "$sha" ]] || die "Prüfsumme passt nicht für $(basename "$url"): $got"
-  fi
-  mv "$dest.part" "$dest"
 }
 
 wine_env() {

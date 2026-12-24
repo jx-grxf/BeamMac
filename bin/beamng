@@ -1,93 +1,272 @@
 #!/usr/bin/env bash
-# Usage: bin/beamng [--d3dmetal|--wined3d] [--hud] [--stock] [--upscaler game|metalfx|off] [--scale N] [--steam-only|--install-game|--background] [--multiplayer] [--update-steam]
+# Usage: bin/beamng [--d3dmetal|--wined3d] [--hud] [--stock] [--upscaler game|metalfx|off] [--scale N] [--multiplayer] [--launcher] [--level NAME] [--steam-only|--install-game|--background] [--update-steam]
+# Starts Steam if needed, waits until it is ready and starts BeamNG.
 source "$(dirname "$0")/../lib/common.sh"
+source "$ROOT/lib/steam.sh"
 
-# BeamNG 0.39+ defaults to DirectX 12, which DXMT and D3DMetal do not cover;
-# the game only falls back to DX11 after a failed probe. Arguments after the
-# app ID go to the game.
-steam_args=(-silent -applaunch "$BEAMNG_APPID" -gfx dx11)
-steam_only=""
-update_steam=""
+mode=game
 multiplayer=""
+level=""
+log_frames=0
+UPDATE_STEAM=""
+LAUNCHER=0
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --d3dmetal) BACKEND=d3dmetal ;;
     --wined3d) BACKEND=wined3d ;;
     --dxmt) BACKEND=dxmt ;;
     --hud) export BEAMNG_HUD=1 ;;
-    --upscaler) UPSCALER="${2:?--upscaler braucht game, metalfx oder off}"; shift ;;
+    --upscaler) UPSCALER="${2:-}"; [[ $# -gt 1 ]] && shift ;;
     --no-metalfx) UPSCALER=off ;;
-    --scale) SCALE="${2:?--scale braucht den Faktor des Displays}"; shift ;;
+    --scale) SCALE="${2:-}"; [[ $# -gt 1 ]] && shift ;;
     --stock) PACK=0; UPSCALER=off ;;
     --multiplayer) multiplayer=1 ;;
-    # Starts Steam if needed and brings its window up; a running client
-    # ignores a bare steam.exe and stays in the tray.
-    --steam-only) steam_only=1; steam_args=(steam://open/main) ;;
-    --update-steam) update_steam=force ;;
+    # Loads a level right away, e.g. west_coast_usa.
+    --level) level="${2:-}"; [[ $# -gt 1 ]] && shift ;;
+    # Every frame's time in steam.log, for bin/measure.
+    --log-frames) log_frames=1 ;;
+    # BeamNG's own launcher with its renderer choice and safe mode.
+    --launcher) LAUNCHER=1 ;;
+    # Starts Steam if needed and shows its window.
+    --steam-only) mode=steam ;;
+    --update-steam) UPDATE_STEAM=force ;;
     # Opens Steam's install dialog for BeamNG; Steam asks for the library itself.
-    --install-game) steam_only=1; steam_args=("steam://install/$BEAMNG_APPID") ;;
+    --install-game) mode=install ;;
     # Starts Steam in the tray so it is logged in by the time the game starts.
-    --background) steam_only=1; steam_args=(-silent) ;;
-    -h|--help) sed -n '2p' "$0"; exit 0 ;;
-    *) die "unbekannte Option: $1" ;;
+    --background) mode=background ;;
+    -h|--help) sed -n '2,3p' "$0"; exit 0 ;;
+    *) die launch.unknown-option "Unknown option: $1" "Unbekannte Option: $1" "option=$1" ;;
   esac
   shift
 done
 
-[[ -f "$(steam_exe)" ]] || die "Steam fehlt. Erst bin/setup ausführen."
-# bin/beammp reads these; whoever starts the wineserver first decides MSync for it.
+case "$UPSCALER" in
+  metalfx|game|off) ;;
+  *) die launch.unknown-upscaler "--upscaler takes game, metalfx or off, not \"$UPSCALER\"" \
+    "--upscaler nimmt game, metalfx oder off, nicht \"$UPSCALER\"" "upscaler=$UPSCALER" ;;
+esac
+[[ -f "$(steam_exe)" ]] || die launch.not-set-up \
+  "Steam is missing. Run the setup first (bin/setup)." "Steam fehlt. Führ erst die Einrichtung aus (bin/setup)."
+[[ -x "$(wine_bin "$BACKEND")" ]] || die launch.backend-missing \
+  "The $BACKEND backend is not installed. Run the setup again or choose DXMT." \
+  "Das Backend $BACKEND ist nicht installiert. Führ die Einrichtung noch einmal aus oder nimm DXMT." "backend=$BACKEND"
+if other="$(lock_owner launch)"; then
+  # Opening the app and clicking at once is no reason for an error.
+  [[ "$mode" == background ]] && exit 0
+  die launch.already-starting "Another start is still running." "Es läuft schon ein Start." "pid=$other"
+fi
+take_lock launch
+
+# bin/beammp and bin/stop read these; whoever starts the wineserver first decides MSync for it.
 export BEAMNG_BACKEND="$BACKEND" BEAMNG_UPSCALER="$UPSCALER" BEAMNG_PACK="$PACK" BEAMNG_SCALE="$SCALE"
 mkdir -p "$DATA/logs"
-update_engine_bundles
-case "$UPSCALER" in
-  metalfx) set_game_retina n ;;
-  game|off) set_game_retina y ;;
-  *) die "unbekannte Hochskalierung: $UPSCALER" ;;
-esac
-set_steam_retina
 
-# The game inherits its environment from steam.exe, not from this script.
-# A Steam started with the same backend, HUD and MetalFX setting can take the
-# launch as is; dxmt.conf is read by the game itself on every start.
-session="$BACKEND hud=${BEAMNG_HUD:-0} upscaler=$UPSCALER pack=$PACK scale=$SCALE"
-session_file="$DATA/steam-session"
-# A second steam.exe hands its arguments to the running client and exits
-# within seconds. While that client is still starting up (BeamMac starts it in
-# the background on launch) the handoff hangs for good and the game never
-# starts, so wait for the login first and restart Steam if it never comes.
-hand_off() {
-  local pid
-  ( wine_env "$BACKEND"; exec "$(wine_bin "$BACKEND")" "$(steam_exe)" "$@" ) >>"$DATA/logs/steam.log" 2>&1 &
-  pid=$!
-  for _ in $(seq "$HANDOFF_TIMEOUT"); do
-    kill -0 "$pid" 2>/dev/null || return 0
-    sleep 1
-  done
-  kill -9 "$pid" 2>/dev/null
-  return 1
-}
-
-if [[ -z "$update_steam" ]] && steam_running && [[ -n "$steam_only" || "$(cat "$session_file" 2>/dev/null)" == "$session" ]]; then
-  log "Steam läuft schon"
-  if [[ -z "$steam_only" ]] && ! wait_for_steam_login; then
-    log "Steam meldet sich nicht an, starte neu"
-  else
-    [[ -n "$multiplayer" ]] && "$(dirname "$0")/beammp" start
-    hand_off ${steam_args[@]+"${steam_args[@]}"} && exit 0
-    log "Steam hat den Start nicht angenommen, starte neu"
-  fi
+# The game inherits its environment from steam.exe, not from this script, so a
+# setting that lives there needs a new Steam. dxmt.conf does not: the game
+# reads it on every start.
+session="$BACKEND hud=${BEAMNG_HUD:-0} upscaler=$UPSCALER pack=$PACK scale=$SCALE launcher=$LAUNCHER frames=$log_frames"
+if [[ "$log_frames" == 1 ]]; then
+  # The HUD does the logging, so it has to be on; nobody has to see it.
+  [[ "${BEAMNG_HUD:-0}" == 1 ]] || export MTL_HUD_OPACITY=0
+  # The unified log hides the numbers as <private>; this copies the messages
+  # to stderr in full, which the game shares with Steam.
+  export BEAMNG_HUD=1 MTL_HUD_LOG_ENABLED=1 OS_ACTIVITY_DT_MODE=YES
 fi
 
-"$(dirname "$0")/stop" >/dev/null
-prepare_steam_bootstrap "$update_steam"
-configure_steam_app
-echo "$session" >"$session_file"
+start_fresh_steam() {
+  update_engine_bundles
+  if [[ "$UPSCALER" == metalfx ]]; then set_game_retina n; else set_game_retina y; fi
+  set_steam_retina
+  start_steam "$session"
+}
 
-# The launcher lives in the same wineserver, so it starts after the restart.
-[[ -n "$multiplayer" ]] && "$(dirname "$0")/beammp" start
+stop_steam() { "$ROOT/bin/stop" "$@"; }
 
-log "Starte Steam (Backend: $BACKEND, HUD: ${BEAMNG_HUD:-0}, Hochskalierung: $UPSCALER, Game Pack: $PACK)"
-# Steam runs in Retina mode and would draw at half size without this.
-run_wine "$BACKEND" "$(steam_exe)" -forcedesktopscaling "$SCALE" ${steam_args[@]+"${steam_args[@]}"} >"$DATA/logs/steam.log" 2>&1 &
-disown
-log "Log: $DATA/logs/steam.log"
+# One repair per run: a second hang means something a restart does not fix.
+repairs=0
+repair() {
+  if (( repairs > 0 )); then return 1; fi
+  repairs=$((repairs + 1))
+  log steam.repair "Steam is stuck ($1), restarting it once" "Steam hängt ($1), starte es einmal neu" "phase=$1"
+  stop_steam --force
+  start_fresh_steam
+}
+
+steam_stuck() {
+  die steam.stuck \
+    "Steam got stuck twice ($1). Check your internet connection and try again; restarting the Mac helps if it keeps happening." \
+    "Steam ist zweimal hängen geblieben ($1). Prüf die Internetverbindung und versuch es noch einmal; hilft das nicht, starte den Mac neu." "phase=$1"
+}
+
+# announce <id> <english> <german> [key=value ...]: a message once in a row.
+announced=""
+announce() {
+  local key="$1 ${*:4}"
+  [[ "$announced" == "$key" ]] && return 0
+  announced="$key"
+  log "$@"
+}
+
+# Waits until Steam takes a launch. Only the user ends the wait for a login.
+wait_until_ready() {
+  local start=$SECONDS relaunches=0
+  while true; do
+    steam_state
+    case "$STEAM_STATE" in
+      ready|question|launching|launcher|running) return 0 ;;
+      updating)
+        start=$SECONDS
+        local percent=""
+        [[ "${STEAM_TOTAL:-0}" -gt 0 ]] && percent=$(( STEAM_DONE * 100 / STEAM_TOTAL ))
+        announce steam.updating "Steam is updating itself" "Steam aktualisiert sich" "phase=$STEAM_PHASE" "percent=$percent" ;;
+      starting) announce steam.waiting-login "Waiting for Steam to log in" "Warte, bis Steam angemeldet ist" ;;
+      login)
+        announce steam.login "Log in to Steam in its window" "Melde dich im Steam-Fenster an"
+        (( SECONDS - start < STEAM_LIMIT_USER )) || die steam.login-timeout \
+          "Nobody logged in to Steam. Try again when you have your password at hand." \
+          "Bei Steam hat sich niemand angemeldet. Versuch es noch einmal, wenn du dein Passwort bereit hast." ;;
+      stopping) ;;
+      off)
+        if [[ "$STEAM_PHASE" == restart ]] && (( relaunches < 4 )); then
+          # The update is in place, only the new client did not come up.
+          relaunches=$((relaunches + 1))
+          log steam.relaunch "Steam updated itself, starting it again" "Steam hat sich aktualisiert, starte es wieder"
+          start_fresh_steam
+        else
+          repair closed || die steam.closed "Steam closed itself while starting. Try again." \
+            "Steam hat sich beim Start beendet. Versuch es noch einmal."
+        fi ;;
+      stuck)
+        if [[ "$STEAM_PHASE" == restart ]] && (( relaunches < 4 )); then
+          relaunches=$((relaunches + 1))
+          log steam.relaunch "Steam updated itself, starting it again" "Steam hat sich aktualisiert, starte es wieder"
+          stop_steam --force
+          start_fresh_steam
+        else
+          repair "$STEAM_PHASE" || steam_stuck "$STEAM_PHASE"
+        fi ;;
+    esac
+    sleep "$STEAM_POLL"
+  done
+}
+
+# Brings up a Steam with the right settings, but never ends a game or a login.
+ensure_steam() {
+  steam_state
+  case "$STEAM_STATE" in
+    running|launcher|launching|question|login) return 0 ;;
+    off)
+      # Leftovers without a Steam, such as the wineserver of a crashed one.
+      [[ -n "$SERVER_PID" ]] && stop_steam --force
+      start_fresh_steam; return 0 ;;
+    stopping) while lock_held stop; do sleep 0.5; done; ensure_steam; return ;;
+    stuck) repair "$STEAM_PHASE"; return ;;
+  esac
+  if [[ -n "$UPDATE_STEAM" ]]; then
+    stop_steam
+    start_fresh_steam
+  elif [[ "$mode" == game && "$(cat "$STEAM_SESSION" 2>/dev/null)" != "$session" ]]; then
+    log steam.restart-settings "Restarting Steam for the changed settings" "Starte Steam für die geänderten Einstellungen neu"
+    stop_steam
+    start_fresh_steam
+  fi
+}
+
+ask_steam_to_launch() {
+  LAUNCH_SINCE="$(stamp)"
+  # With the launch option in place (see configure_steam_app) the argument
+  # would come twice.
+  local arguments=(-silent -applaunch "$BEAMNG_APPID")
+  if [[ "$LAUNCHER" == 0 ]] && ! grep -qs -- '"LaunchOptions".*-gfx dx11' "$(steam_dir)"/userdata/*/config/localconfig.vdf; then
+    arguments+=(-gfx dx11)
+  fi
+  [[ -n "$level" ]] && arguments+=(-level "$level/main.level.json")
+  hand_to_steam "${arguments[@]}"
+}
+
+# From the request to the running game.
+launch_game() {
+  local asked=$SECONDS question_since=0 launcher_since=0
+  # Asking again while Steam still works on the last request would leave a
+  # second start waiting behind its dialog.
+  if [[ "$STEAM_STATE" == ready ]]; then
+    announce launch.asking "Asking Steam to start BeamNG" "Steam soll BeamNG starten"
+    ask_steam_to_launch || true
+  fi
+  while true; do
+    steam_state
+    case "$STEAM_STATE" in
+      running) log launch.running "BeamNG is running" "BeamNG läuft"; return 0 ;;
+      launcher)
+        # On the way to the game it is only there for a moment.
+        (( launcher_since )) || launcher_since=$SECONDS
+        if [[ "$LAUNCHER" == 1 ]] || (( SECONDS - launcher_since > 20 )); then
+          log launch.launcher "BeamNG's launcher is open" "Der BeamNG-Launcher ist offen"
+          return 0
+        fi ;;
+      question)
+        (( question_since )) || question_since=$SECONDS
+        local question; question="$(question_id "$STEAM_QUESTION")"
+        announce steam.question "Steam needs an answer before BeamNG starts ($question). See its window." \
+          "Steam braucht eine Antwort, bevor BeamNG startet ($question). Schau in sein Fenster." "question=$question"
+        (( SECONDS - question_since < STEAM_LIMIT_USER )) || die launch.unanswered \
+          "Steam is still waiting for an answer. Answer it in Steam, then start again." \
+          "Steam wartet noch auf eine Antwort. Beantworte sie in Steam und starte dann noch einmal." "question=$question" ;;
+      launching)
+        question_since=0
+        if [[ "$STEAM_TASK" == Downloading* ]]; then
+          # Steam starts the game on its own once the update is in.
+          log launch.updating-game "Steam updates BeamNG first and starts it afterwards" "Steam aktualisiert erst BeamNG und startet es danach"
+          return 0
+        fi
+        announce launch.preparing "Steam is preparing BeamNG" "Steam bereitet BeamNG vor" "task=$STEAM_TASK" ;;
+      ready)
+        if [[ -n "$STEAM_TASK" ]] && steam_launch_cancelled "${LAUNCH_SINCE:-0}"; then
+          if [[ "$STEAM_TASK" == Completed ]]; then
+            die launch.game-exited "BeamNG closed right after it started." "BeamNG hat sich gleich nach dem Start beendet."
+          fi
+          die launch.cancelled "The start was cancelled in Steam." "Der Start wurde in Steam abgebrochen."
+        fi
+        case "$STEAM_TASK" in
+          "") ;;
+          Failed*) die launch.failed "Steam could not start BeamNG. Its window shows the reason." \
+            "Steam konnte BeamNG nicht starten. Der Grund steht in seinem Fenster." ;;
+          *) die launch.no-game "Steam reported the start, but BeamNG did not appear. Try again." \
+            "Steam hat den Start gemeldet, aber BeamNG ist nicht erschienen. Versuch es noch einmal." ;;
+        esac
+        if (( SECONDS - asked > STEAM_LIMIT_HANDOFF )); then
+          repair handoff || steam_stuck handoff
+          wait_until_ready
+          asked=$SECONDS
+          ask_steam_to_launch || true
+        fi ;;
+      off|stuck)
+        # Without a process Steam cannot answer; a stuck launch looks the same.
+        repair "${STEAM_TASK:-closed}" || steam_stuck "${STEAM_TASK:-closed}"
+        wait_until_ready
+        asked=$SECONDS
+        ask_steam_to_launch || true ;;
+    esac
+    sleep "$STEAM_POLL"
+  done
+}
+
+ensure_steam
+case "$mode" in
+  background) exit 0 ;;
+  steam)
+    wait_until_ready
+    hand_to_steam steam://open/main || true ;;
+  install)
+    wait_until_ready
+    hand_to_steam "steam://install/$BEAMNG_APPID" || true ;;
+  game)
+    wait_until_ready
+    case "$STEAM_STATE" in
+      running) log launch.already-running "BeamNG is already running" "BeamNG läuft schon"; exit 0 ;;
+      launcher) log launch.launcher "BeamNG's launcher is open" "Der BeamNG-Launcher ist offen"; exit 0 ;;
+    esac
+    # The launcher lives in the same wineserver, so it needs a running Steam.
+    if [[ -n "$multiplayer" ]]; then "$ROOT/bin/beammp" start; fi
+    launch_game ;;
+esac
