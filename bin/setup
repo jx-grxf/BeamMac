@@ -140,7 +140,9 @@ download_template() {
     read -r version sha urls <<<"$entry"
     archive="$DOWNLOADS/template/$(basename "${urls%% *}")"
     if ! try_fetch "$sha" "$archive" $urls; then
-      if source_gone; then continue; fi
+      # An unreachable host is no reason to stop either: the libraries have a
+      # second address, and the next setup tries D3DMetal again.
+      if source_gone || [[ "$FETCH_REASON" == connection ]]; then continue; fi
       if [[ -d "$ENGINES/frameworks" ]]; then return 0; else fetch_failed; fi
     fi
     log setup.unpack "Unpacking the libraries and D3DMetal" "Entpacke Bibliotheken und D3DMetal" "part=template" "version=$version"
