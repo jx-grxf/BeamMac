@@ -6,7 +6,7 @@ Unofficial Mac app that installs and starts BeamNG.drive® on Apple Silicon. Swi
 
 - `bin/`: the commands (`setup`, `beamng`, `beammp`, `steam`, `stop`, `wine`). `lib/`: what they share.
 - `Sources/BeamMac/Model/`: state, settings and running the scripts. `Views/`: one file per page. `Design/`: theme and shared parts.
-- `Resources/<language>.lproj/`: texts of the app. `config/`: default DXMT settings.
+- `Resources/Localizable.xcstrings`: texts of the app; `script/sync_strings.sh` adds new ones. `config/`: default DXMT settings.
 - `script/`: build, signing, notarizing, changelog. `docs/releases/`: release notes, read by the release workflow.
 - `Tests/`: Swift tests and script tests.
 

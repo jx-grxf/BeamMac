@@ -2,26 +2,48 @@ import AppKit
 import Foundation
 import Observation
 
-enum Backend: String, CaseIterable, Identifiable {
-  case dxmt
-  case d3dmetal
-  case wined3d
+/// Which Direct3D the game uses. D3DMetal with DirectX 11 and WineD3D stay in
+/// bin/beamng for comparisons; here they would only be slower ways to the same picture.
+enum GraphicsAPI: String, CaseIterable, Identifiable, Sendable {
+  /// On DXMT.
+  case dx11
+  /// On Apple's D3DMetal, a beta.
+  case dx12
 
   var id: String { rawValue }
 
+  // Product names, the same in every language.
   var title: String {
     switch self {
-    case .dxmt: "DXMT"
-    case .d3dmetal: "D3DMetal"
-    case .wined3d: "WineD3D"
+    case .dx11: "DirectX 11"
+    case .dx12: "DirectX 12"
     }
   }
 
-  var flag: String { "--\(rawValue)" }
+  var isBeta: Bool { self == .dx12 }
 
-  /// WineD3D stays available from the terminal for debugging; in the app it
-  /// would only be a slower way to the same picture.
-  static var choices: [Backend] { [.dxmt, .d3dmetal] }
+  var flag: String {
+    switch self {
+    case .dx11: "--dxmt"
+    case .dx12: "--dx12"
+    }
+  }
+
+  /// Same rule as `runs_dx12` in lib/common.sh: 4.0b4 or newer.
+  static func runsDX12(_ version: String?) -> Bool {
+    guard let match = version?.wholeMatch(of: /(\d+)\.(\d+)(?:\.\d+)*(?:b(\d+))?/),
+      let major = Int(match.1), let minor = Int(match.2)
+    else { return false }
+    let beta = match.3.flatMap { Int($0) } ?? .max
+    return (major, minor, beta) >= (4, 0, 4)
+  }
+
+  /// From the Read Me of D3DMetal 4; bin/beamng checks the same.
+  static let dx12MacOS = 15
+
+  static var isDX12Supported: Bool {
+    ProcessInfo.processInfo.isOperatingSystemAtLeast(OperatingSystemVersion(majorVersion: dx12MacOS, minorVersion: 0, patchVersion: 0))
+  }
 }
 
 /// Who scales the image up to the panel's pixels. The values match the
@@ -64,7 +86,7 @@ extension NSScreen {
 @MainActor
 @Observable
 final class LaunchSettings {
-  var backend: Backend { didSet { save() } }
+  var graphics: GraphicsAPI { didSet { save() } }
   var metalHUD: Bool { didSet { save() } }
   var upscaler: Upscaler { didSet { save() } }
   var frameLimit: Int { didSet { save() } }
@@ -75,7 +97,11 @@ final class LaunchSettings {
   static let frameLimits = [0, 30, 40, 60, 120]
 
   /// Without the pack bin/beamng starts with `--stock`, which means no upscaling.
-  var effectiveUpscaler: Upscaler { gamePack ? upscaler : .off }
+  /// MetalFX is DXMT's, so with DirectX 12 the game always scales by itself.
+  var effectiveUpscaler: Upscaler {
+    guard gamePack else { return .off }
+    return graphics == .dx12 ? .game : upscaler
+  }
 
   /// DXMT multiplies the game's resolution by this factor. The game renders at
   /// the screen size in points, so the backing scale lands on the panel's pixels.
@@ -84,8 +110,8 @@ final class LaunchSettings {
   private let defaults = UserDefaults.standard
 
   init() {
-    let savedBackend = Backend(rawValue: defaults.string(forKey: "backend") ?? "") ?? .dxmt
-    backend = Backend.choices.contains(savedBackend) ? savedBackend : .dxmt
+    let saved = GraphicsAPI(rawValue: defaults.string(forKey: "graphicsAPI") ?? "") ?? .dx11
+    graphics = saved == .dx12 && !GraphicsAPI.isDX12Supported ? .dx11 : saved
     metalHUD = defaults.bool(forKey: "metalHUD")
     if let saved = Upscaler(rawValue: defaults.string(forKey: "upscaler") ?? "") {
       upscaler = saved
@@ -100,10 +126,10 @@ final class LaunchSettings {
   }
 
   var arguments: [String] {
-    var args = [backend.flag, "--scale", String(Int(Self.upscale))]
+    var args = [graphics.flag, "--scale", String(Int(Self.upscale))]
     if metalHUD { args.append("--hud") }
     if gamePack {
-      args += ["--upscaler", upscaler.rawValue]
+      args += ["--upscaler", effectiveUpscaler.rawValue]
     } else {
       args.append("--stock")
     }
@@ -126,7 +152,7 @@ final class LaunchSettings {
   }
 
   func useRecommended() {
-    backend = .dxmt
+    graphics = .dx11
     metalHUD = false
     upscaler = .game
     lowLatency = true
@@ -135,11 +161,11 @@ final class LaunchSettings {
 
   /// How many values of this page differ from the recommended ones.
   var changedCount: Int {
-    [backend != .dxmt, metalHUD, upscaler != .game, !lowLatency, !gamePack].filter { $0 }.count
+    [graphics != .dx11, metalHUD, upscaler != .game, !lowLatency, !gamePack].filter { $0 }.count
   }
 
   private func save() {
-    defaults.set(backend.rawValue, forKey: "backend")
+    defaults.set(graphics.rawValue, forKey: "graphicsAPI")
     defaults.set(metalHUD, forKey: "metalHUD")
     defaults.set(upscaler.rawValue, forKey: "upscaler")
     defaults.set(frameLimit, forKey: "frameLimit")

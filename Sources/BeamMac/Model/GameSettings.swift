@@ -260,7 +260,9 @@ final class GameSettings {
       // DLSS goes through DXMT's NV extension to MetalFX's temporal scaler.
       // Without it BeamNG picks the next temporal upscaler on its own.
       values["GraphicAntialias"] = 4
-      values["GraphicAntialiasType"] = "dlss"
+      // DirectX 12 has no such extension, but there BeamNG's own FSR works on
+      // every GPU.
+      values["GraphicAntialiasType"] = launch.graphics == .dx12 ? "fsrCustom" : "dlss"
       values["GraphicUpscalingQuality"] = renderScale
     case .metalFX, .off:
       values["GraphicAntialias"] = 4
@@ -284,7 +286,7 @@ final class GameSettings {
     // add latency on top. Other backends fall back to the game's limiter.
     // Without the pack the game limits and syncs itself, as it would under plain Wine.
     values["vsync"] = !launch.gamePack
-    let gameLimiter = (launch.backend != .dxmt || !launch.gamePack) && launch.frameLimit > 0
+    let gameLimiter = (launch.graphics != .dx11 || !launch.gamePack) && launch.frameLimit > 0
     values["fpsLimitEnabled"] = gameLimiter
     if gameLimiter { values["fpsLimit"] = launch.frameLimit }
 

@@ -41,9 +41,11 @@ struct ScriptMessage: Equatable, Sendable {
   var error: ScriptError? { kind == .error ? ScriptError(rawValue: id) : nil }
 }
 
-/// The steps of bin/setup, in order.
+/// The steps of bin/setup, in order, and the download before the first start
+/// with DirectX 12.
 enum ScriptStep: String, CaseIterable, Sendable {
   case engine, graphics, assemble, prefix, configure, steam
+  case dx12
 }
 
 /// What Steam is doing, from `bin/steam status`; explained in lib/steam.sh.
@@ -182,6 +184,8 @@ enum ScriptError: String, CaseIterable, Sendable {
   case launchNotSetUp = "launch.not-set-up"
   /// backend
   case launchBackendMissing = "launch.backend-missing"
+  /// required
+  case launchDX12MacOS = "launch.dx12-macos"
   case beammpUnreachable = "beammp.unreachable"
   /// version
   case beammpVersion = "beammp.version"

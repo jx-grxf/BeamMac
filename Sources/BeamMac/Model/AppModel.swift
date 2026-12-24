@@ -28,6 +28,8 @@ final class AppModel {
   /// The disk with Wine and the game is not connected.
   private(set) var diskMissing = false
   private(set) var hasPreviousEngine = false
+  private(set) var d3dmetalVersion: String?
+  private(set) var dxmtVersion: String?
   private(set) var storage: StorageUsage?
   private(set) var activity: Activity?
   private var failedActivity: Activity?
@@ -59,6 +61,7 @@ final class AppModel {
   private static let maxBackgroundStarts = 3
   private var awake: (any NSObjectProtocol)?
   private let announcer = Announcer()
+  private var dx12Watch = EarlyExitWatch()
 
   init(home: BeamMacHome? = BeamMacHome.resolve()) {
     self.home = home
@@ -77,13 +80,26 @@ final class AppModel {
     Facts(
       steam: steam, diskMissing: diskMissing, rosetta: rosettaInstalled, isSetUp: isSetUp, gameInstalled: gameInstalled,
       loggedIn: steamLoggedIn, freeSpace: freeSpace, transfer: transfer, activity: activity, progress: runner.progress,
-      status: runner.statusMessage, failure: runner.failure, failedActivity: failedActivity)
+      status: runner.statusMessage, failure: runner.failure, failedActivity: failedActivity,
+      graphics: settings.graphics)
   }
 
   var stage: Stage { Stage(facts) }
 
   var situation: Situation {
     Situation(facts, stage: stage, profile: game.profile, frameLimit: settings.frameLimit, multiplayer: multiplayer)
+  }
+
+  var dx12NeedsDownload: Bool { !GraphicsAPI.runsDX12(d3dmetalVersion) }
+
+  /// What the game runs with, or will at the next start.
+  var graphics: GraphicsAPI { stage == .running ? dx12Watch.graphics ?? settings.graphics : settings.graphics }
+
+  /// Said wherever the app shows what the button starts, but not while it
+  /// offers DirectX 11.
+  var showsBeta: Bool {
+    guard graphics.isBeta, [.ready, .starting, .running].contains(stage) else { return false }
+    return situation.turn != .yourTurn(.driveWithDX11)
   }
 
   var notice: Notice? { Notice(facts, stage: stage, diskName: diskName) }
@@ -121,6 +137,9 @@ final class AppModel {
       case .openSteam: await openSteam()
       case .installGame: await installGame()
       case .drive: await drive()
+      case .driveWithDX11:
+        settings.graphics = .dx11
+        await drive()
       case .resetGameSettings: resetGameSettings()
       }
     }
@@ -173,7 +192,9 @@ final class AppModel {
         loggedIn: home.steamLoggedIn,
         rosetta: FileManager.default.fileExists(atPath: AppModel.rosettaRuntime),
         freeSpace: home.freeSpace,
-        previousEngine: EngineArchive(root: home.root).hasPrevious
+        previousEngine: EngineArchive(root: home.root).hasPrevious,
+        d3dmetal: home.d3dmetalVersion,
+        dxmt: home.dxmtVersion
       )
     }.value
     guard home == self.home else { return }
@@ -193,8 +214,19 @@ final class AppModel {
     rosettaInstalled = state.rosetta
     freeSpace = state.freeSpace
     hasPreviousEngine = state.previousEngine
+    d3dmetalVersion = state.d3dmetal
+    dxmtVersion = state.dxmt
+    watchDX12()
     isLoaded = true
     announce()
+  }
+
+  /// The script is done once the game runs, so only the app sees a game that
+  /// closes again before anybody could have driven.
+  private func watchDX12() {
+    guard dx12Watch.closedEarly(steam.state, graphics: settings.graphics, now: .now) else { return }
+    failedActivity = .launch
+    runner.fail(.launchGameExited, "BeamNG closed right after it started.")
   }
 
   private func announce() {
@@ -368,6 +400,7 @@ final class AppModel {
   @discardableResult
   func stopSteam() async -> Bool {
     backgroundStarts = 0
+    dx12Watch.forget()
     return await run(.stop, "Stop Steam", "stop")
   }
 
@@ -588,8 +621,9 @@ final class AppModel {
       state: "\(stage), Steam \(steam.state.rawValue) \(steam.phase)",
       failure: runner.failure,
       settings: [
-        ("profile", game.profile.rawValue), ("backend", settings.backend.rawValue),
-        ("upscaler", settings.upscaler.rawValue), ("frameLimit", "\(settings.frameLimit)"),
+        ("profile", game.profile.rawValue), ("graphics", settings.graphics.title + (settings.graphics.isBeta ? " (beta)" : "")),
+        ("DXMT", dxmtVersion ?? "none"), ("D3DMetal", d3dmetalVersion ?? "none"),
+        ("upscaler", settings.effectiveUpscaler.rawValue), ("frameLimit", "\(settings.frameLimit)"),
         ("gamePack", "\(settings.gamePack)"), ("quality", game.quality.rawValue), ("multiplayer", "\(multiplayer)"),
       ],
       mods: mods.mods.count, log: runner.lines)
@@ -611,6 +645,7 @@ final class AppModel {
       steamLoggedIn = facts.loggedIn
       freeSpace = facts.freeSpace
       transfer = facts.transfer
+      settings.graphics = facts.graphics
       activity = facts.activity
       failedActivity = facts.failedActivity
       runner.setSample(progress: facts.progress, status: facts.status, failure: facts.failure)

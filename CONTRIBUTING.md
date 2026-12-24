@@ -19,6 +19,8 @@ A development build runs the scripts of your checkout. Set `BEAMMAC_HOME` to a s
 ```sh
 swift test                         # app
 Tests/Scripts/download.sh          # downloads, against a local server
+Tests/Scripts/steam.sh             # starting and stopping Steam, against a fake one
+Tests/Scripts/dx12.sh              # the engine for DirectX 12
 shellcheck -S warning bin/* lib/*.sh script/build_and_run.sh Tests/Scripts/*.sh
 ```
 
@@ -26,7 +28,7 @@ CI runs the same checks and builds the DMG. Changes to starting, Steam or graphi
 
 ## Translate
 
-Texts of the app are in `Resources/<language>.lproj/Localizable.strings`. Copy `en.lproj`, rename it to your language code, for example `fr.lproj`, and translate the right side of each line. Keep placeholders such as `%@` and `%lld`. The scripts report ids, and the app has a text for each of them, so you do not have to touch the scripts.
+Texts of the app are in `Resources/Localizable.xcstrings`, which Xcode opens as a table. Add your language with the plus button and fill in its column. Keep placeholders such as `%@` and `%lld`. The scripts report ids, and the app has a text for each of them, so you do not have to touch the scripts.
 
 Test your language with `script/build_and_run.sh` and the language setting for BeamMac in System Settings. You can also open a translation issue and I add the file for you.
 

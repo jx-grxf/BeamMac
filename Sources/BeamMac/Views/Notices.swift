@@ -23,6 +23,30 @@ struct NoticeView: View {
   }
 }
 
+/// Marks what is not finished yet.
+struct Badge: View {
+  let text: Text
+
+  var body: some View {
+    text
+      .font(.caption.weight(.medium))
+      .foregroundStyle(.secondary)
+      .padding(.horizontal, 6)
+      .padding(.vertical, 2)
+      .background(.primary.opacity(0.09), in: .capsule)
+      .fixedSize()
+  }
+}
+
+/// Next to the button while it starts the game with DirectX 12.
+struct GraphicsBadge: View {
+  @Environment(AppModel.self) private var model
+
+  var body: some View {
+    if model.showsBeta { Badge(text: Text(verbatim: "\(model.graphics.title) Beta")) }
+  }
+}
+
 /// Next to every failure: the report, the log and, where it helps, one more way out.
 struct FailureActions: View {
   @Environment(AppModel.self) private var model
@@ -30,6 +54,9 @@ struct FailureActions: View {
 
   var body: some View {
     HStack {
+      if case .yourTurn(.driveWithDX11) = model.situation.turn {
+        Button("Try Again") { model.perform(.drive) }
+      }
       CopyReportButton()
       if model.runner.failure?.error == .launchGameExited, let home = model.home {
         // Broken mods are the usual reason for a game that closes right away.

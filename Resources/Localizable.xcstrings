@@ -287,6 +287,16 @@
         }
       }
     },
+    "About 100 MB, then the game starts": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rund 100 MB, danach startet das Spiel"
+          }
+        }
+      }
+    },
     "About 55 GB, through Steam. You need to own the game there.": {
       "localizations": {
         "de": {
@@ -1138,6 +1148,26 @@
         }
       }
     },
+    "DirectX 12 can be tried as a beta, in the advanced settings.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DirectX 12 lässt sich als Beta ausprobieren, in den erweiterten Einstellungen."
+          }
+        }
+      }
+    },
+    "DirectX 12 needs a newer macOS": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DirectX 12 braucht ein neueres macOS"
+          }
+        }
+      }
+    },
     "Display": {
       "localizations": {
         "de": {
@@ -1194,6 +1224,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "BeamNG.drive wird geladen"
+          }
+        }
+      }
+    },
+    "Downloading DirectX 12 support": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DirectX 12 wird geladen"
           }
         }
       }
@@ -1568,16 +1608,6 @@
         }
       }
     },
-    "Graphics translation": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Grafik-Übersetzung"
-          }
-        }
-      }
-    },
     "Grass": {
       "localizations": {
         "de": {
@@ -1770,6 +1800,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sie ersetzt deine jetzigen Spielstände, Autos und Einstellungen. BeamMac hebt die jetzigen im Ordner „replaced“ auf."
+          }
+        }
+      }
+    },
+    "It was started with DirectX 12, which is still a beta. DirectX 11 is the recommended way.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es lief mit DirectX 12, und das ist noch eine Beta. Empfohlen ist DirectX 11."
           }
         }
       }
@@ -2136,6 +2176,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Multiplayer für BeamNG.drive"
+          }
+        }
+      }
+    },
+    "Needs macOS %lld or newer.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Braucht macOS %lld oder neuer."
           }
         }
       }
@@ -2606,6 +2656,16 @@
         }
       }
     },
+    "Quick response and MetalFX only work with DirectX 11. With DirectX 12 the game scales the picture itself.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„Schnelle Reaktion“ und MetalFX gibt es nur mit DirectX 11. Mit DirectX 12 skaliert das Spiel das Bild selbst."
+          }
+        }
+      }
+    },
     "Quit Anyway": {
       "localizations": {
         "de": {
@@ -2712,6 +2772,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Empfohlene Einstellungen"
+          }
+        }
+      }
+    },
+    "Recommended. What BeamMac has used so far.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empfohlen. Damit lief BeamMac bisher."
           }
         }
       }
@@ -3036,6 +3106,16 @@
         }
       }
     },
+    "Sharper textures and newer effects. Little tested so far, the picture can have errors.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schärfere Texturen und neuere Effekte. Noch wenig getestet, es kann zu Bildfehlern kommen."
+          }
+        }
+      }
+    },
     "Sharpness": {
       "localizations": {
         "de": {
@@ -3242,6 +3322,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Starte das Spiel einmal. Dann legt es Spielstände und Einstellungen an."
+          }
+        }
+      }
+    },
+    "Start with DirectX 11": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit DirectX 11 starten"
           }
         }
       }
@@ -3472,6 +3562,16 @@
         }
       }
     },
+    "Switches back to the recommended graphics": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stellt die empfohlene Grafik wieder ein"
+          }
+        }
+      }
+    },
     "System": {
       "shouldTranslate": false
     },
@@ -3581,6 +3681,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Die ersetzten Dateien liegen in „%@“."
+          }
+        }
+      }
+    },
+    "The first start downloads about 100 MB.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der erste Start lädt rund 100 MB nach."
           }
         }
       }
@@ -3915,16 +4025,6 @@
         }
       }
     },
-    "Turns the game’s Direct3D into Metal. Try D3DMetal if you see picture errors.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Übersetzt Direct3D in Metal. Bei Bildfehlern D3DMetal probieren."
-          }
-        }
-      }
-    },
     "Ultra": {
       "localizations": {
         "de": {
@@ -3991,6 +4091,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hochskalierung"
+          }
+        }
+      }
+    },
+    "Use DirectX 11": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DirectX 11 nehmen"
           }
         }
       }

@@ -45,10 +45,13 @@ private struct SlabLabel<Leading: View, Trailing: View>: View {
     HStack(spacing: Theme.s4) {
       leading
       VStack(alignment: .leading, spacing: 2) {
-        Text(situation.title)
-          .font(.title2.weight(.semibold))
-          .lineLimit(1)
-          .minimumScaleFactor(0.8)
+        HStack(spacing: Theme.s2) {
+          Text(situation.title)
+            .font(.title2.weight(.semibold))
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+          GraphicsBadge()
+        }
         Text(situation.detail)
           .monospacedDigit()
           .foregroundStyle(.secondary)
@@ -72,6 +75,7 @@ private struct WorkingSlab: View {
     VStack(alignment: .leading, spacing: Theme.s2) {
       HStack(alignment: .firstTextBaseline) {
         Text(situation.title).font(.title3.weight(.semibold))
+        GraphicsBadge()
         Spacer(minLength: Theme.s2)
         if let fraction {
           Text(fraction, format: .percent.precision(.fractionLength(0)))

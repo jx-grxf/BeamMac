@@ -50,6 +50,7 @@ struct DriveBar: View {
       VStack(alignment: .leading, spacing: 3) {
         HStack(alignment: .firstTextBaseline, spacing: Theme.s2) {
           Text(situation.headline).font(.headline)
+          GraphicsBadge()
           if fraction != nil { detail(situation) }
         }
         if let fraction {

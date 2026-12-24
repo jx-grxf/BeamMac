@@ -110,6 +110,13 @@ enum Shots {
         $0.failure = failed(.settingsUnreadable, "", ["path": "settings.json"])
       }),
       ("app-update", base),
+      ("dx12-ready", with(base) { $0.graphics = .dx12 }),
+      ("dx12-failed", with(base) {
+        $0.graphics = .dx12
+        $0.failedActivity = .launch
+        $0.failure = failed(.launchGameExited, text(
+          "BeamNG closed right after it started.", "BeamNG hat sich gleich nach dem Start beendet."), [:])
+      }),
       ("engine-update", with(base) { $0.steam.engineOutdated = true }),
       ("disk-missing", with(fresh) { $0.diskMissing = true }),
       ("moving", with(base) { $0.activity = .move(0.37) }),
@@ -185,6 +192,12 @@ enum Shots {
         let view = SettingsView().environment(model(ready, name: "ready")).environment(navigation)
         await shoot(view, NSSize(width: 800, height: height), "settings/\(page.rawValue)-\(name)", directory)
       }
+      let dx12 = states.first { $0.0 == "dx12-ready" }!.1
+      let navigation = Navigation()
+      navigation.settingsPage = .advanced
+      await shoot(
+        SettingsView().environment(model(dx12, name: "dx12-ready")).environment(navigation), NSSize(width: 800, height: 1000),
+        "settings/advanced-dx12-\(name)", directory)
       await shoot(alert: Questions.quitGame, "dialogs/quit-game-\(name)", directory)
       await shoot(alert: Questions.uninstall, "dialogs/uninstall-\(name)", directory)
       await shoot(alert: Questions.move(to: "/Volumes/Games/BeamMac"), "dialogs/move-\(name)", directory)

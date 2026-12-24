@@ -137,6 +137,7 @@ enum WhatsNew {
 
   static let items = [
     Item(symbol: "steeringwheel", text: "A new small window with one button, and a full one for mods and controllers."),
+    Item(symbol: "cube.transparent", text: "DirectX 12 can be tried as a beta, in the advanced settings."),
     Item(symbol: "exclamationmark.bubble", text: "When something fails, BeamMac says why and what to do about it."),
     Item(symbol: "externaldrive", text: "You can choose the disk before setup, and move, back up or remove the game later."),
     Item(symbol: "shippingbox", text: "Mods can be turned off without deleting them."),

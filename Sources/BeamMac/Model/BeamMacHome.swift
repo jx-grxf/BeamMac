@@ -104,6 +104,18 @@ struct BeamMacHome: Equatable {
     return max(values.volumeAvailableCapacityForImportantUsage ?? 0, Int64(values.volumeAvailableCapacity ?? 0))
   }
 
+  /// Such as 4.0b4. The first start with DirectX 12 fetches a newer one.
+  var d3dmetalVersion: String? {
+    let info = root.appending(
+      path: "engines/BeamNG D3DMetal.app/Contents/lib/external/D3DMetal.framework/Versions/A/Resources/Info.plist")
+    return NSDictionary(contentsOf: info)?["CFBundleShortVersionString"] as? String
+  }
+
+  var dxmtVersion: String? {
+    (try? String(contentsOf: root.appending(path: "engines/dxmt/version"), encoding: .utf8))?
+      .trimmingCharacters(in: .whitespacesAndNewlines)
+  }
+
   var engineInstalled: Bool { exists("engines/BeamNG.app/Contents/MacOS/wine") }
   var steamInstalled: Bool { FileManager.default.fileExists(atPath: steamDirectory.appending(path: "steam.exe").path) }
   var gameInstalled: Bool {

@@ -22,7 +22,7 @@ Leave the car where it spawns and record each setting three times, on power and 
 | Frames in the queue | 2 instead of 3 | Our own DXMT option. Fewer frames wait, the CPU may wait more. | `run` with low latency on and off for the cost; Present Delay in the HUD for the gain |
 | Display mode | Borderless | Game Mode [turns on when a game enters full screen](https://support.apple.com/en-us/105118), gives it priority and doubles the Bluetooth sampling rate. The HUD shows whether it is on. | HUD line "Game Mode" in both modes, then `run` |
 | Frame limit with D3DMetal | BeamNG's own limiter | D3DMetal's Read Me documents `D3DM_MAX_FPS`. | `--d3dmetal`, median and stutters with each limiter |
-| D3DMetal version | 4.0b3 | Template 1.0.31 brings 4.0b4. The Read Me describes its new Metal 4 backend for Direct3D 12 only. | `--d3dmetal`, low priority |
+| DirectX 12 | Beta on D3DMetal 4.0b4 | The Read Me: on macOS 27 its Metal 4 backend is on by default, `D3DM_MTL4=0` goes back to Metal 3. `D3DM_ENABLE_METALFX=1` turns DLSS into MetalFX. BeamNG says GPU-driven instancing saves CPU time in scenes with many objects. | `--dx12` against no option, same level and frame limit; then each variable |
 | Wine 11 | 10.0_8 | Sikarugir publishes 11.0_2 (18 Dec 2026) without notes on performance. | Last; needs a full pass through `docs/testing-steam.md` |
 
 ## Fine as it is

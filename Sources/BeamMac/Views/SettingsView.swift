@@ -399,6 +399,53 @@ private struct UsageBar: View {
   }
 }
 
+/// Two rows instead of a menu: what DirectX 12 may do has to be readable before
+/// somebody picks it.
+private struct GraphicsChoice: View {
+  @Binding var selection: GraphicsAPI
+  let needsDownload: Bool
+
+  var body: some View {
+    row(.dx11) {
+      Text("Recommended. What BeamMac has used so far.")
+    }
+    row(.dx12) {
+      Text("Sharper textures and newer effects. Little tested so far, the picture can have errors.")
+      if !GraphicsAPI.isDX12Supported {
+        Text("Needs macOS \(GraphicsAPI.dx12MacOS) or newer.")
+      } else if needsDownload {
+        Text("The first start downloads about 100 MB.")
+      }
+    }
+    .disabled(!GraphicsAPI.isDX12Supported)
+  }
+
+  private func row(_ api: GraphicsAPI, @ViewBuilder caption: () -> some View) -> some View {
+    let isSelected = selection == api
+    return Button { selection = api } label: {
+      HStack(alignment: .firstTextBaseline, spacing: Theme.s2) {
+        Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+          .foregroundStyle(isSelected ? AnyShapeStyle(.tint) : AnyShapeStyle(.tertiary))
+          .font(.title3)
+        VStack(alignment: .leading, spacing: 2) {
+          HStack(spacing: Theme.s2) {
+            Text(verbatim: api.title)
+            if api.isBeta { Badge(text: Text(verbatim: "Beta")) }
+          }
+          VStack(alignment: .leading, spacing: 0) { caption() }
+            .font(.callout)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        Spacer(minLength: 0)
+      }
+      .contentShape(.rect)
+    }
+    .buttonStyle(.plain)
+    .accessibilityAddTraits(isSelected ? .isSelected : [])
+  }
+}
+
 private struct AdvancedPage: View {
   @Environment(AppModel.self) private var model
   @Environment(\.openWindow) private var openWindow
@@ -407,6 +454,17 @@ private struct AdvancedPage: View {
     @Bindable var launch = model.settings
     let isBusy = model.isInUse
     Form {
+      Section {
+        GraphicsChoice(selection: $launch.graphics, needsDownload: model.dx12NeedsDownload)
+      } header: {
+        Text("Graphics")
+      } footer: {
+        if launch.graphics == .dx12 {
+          Text("Quick response and MetalFX only work with DirectX 11. With DirectX 12 the game scales the picture itself.")
+            .foregroundStyle(.secondary)
+        }
+      }
+
       Section {
         // A picker once there is a second engine; ARM is in the works.
         LabeledContent {
@@ -418,26 +476,21 @@ private struct AdvancedPage: View {
         Switch(
           "Speed improvements", "MSync, AVX and a shorter frame queue. Turn off to compare with plain Wine.",
           isOn: $launch.gamePack)
-        Switch("Quick response", "Steering and throttle reach the screen sooner.", isOn: $launch.lowLatency)
-          .disabled(!launch.gamePack || launch.backend != .dxmt)
-        Picker(selection: $launch.upscaler) {
-          ForEach(Upscaler.choices) { Text($0.title).tag($0) }
-        } label: {
-          Text("Upscaling")
-          Text(launch.upscaler.caption)
-        }
-        .disabled(!launch.gamePack)
-        Picker(selection: $launch.backend) {
-          ForEach(Backend.choices) { Text(verbatim: $0.title).tag($0) }
-        } label: {
-          Text("Graphics translation")
-          Text("Turns the game’s Direct3D into Metal. Try D3DMetal if you see picture errors.")
+        // Both are DXMT's, which only translates DirectX 11.
+        if launch.graphics == .dx11 {
+          Switch("Quick response", "Steering and throttle reach the screen sooner.", isOn: $launch.lowLatency)
+            .disabled(!launch.gamePack)
+          Picker(selection: $launch.upscaler) {
+            ForEach(Upscaler.choices) { Text($0.title).tag($0) }
+          } label: {
+            Text("Upscaling")
+            Text(launch.upscaler.caption)
+          }
+          .disabled(!launch.gamePack)
         }
         Switch(
           "Performance overlay", "Apple’s Metal HUD shows fps and frame times in the game.",
           isOn: $launch.metalHUD)
-      } header: {
-        Text("Graphics")
       } footer: {
         Text("Changes here apply at the next start.").foregroundStyle(.secondary)
       }

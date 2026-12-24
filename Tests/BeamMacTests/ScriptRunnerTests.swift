@@ -111,7 +111,7 @@ struct ScriptRunnerTests {
   /// Every id in the scripts has a case here and the other way round.
   @Test func idsMatchTheScripts() throws {
     var found: [String: Set<String>] = ["log": [], "step": [], "die": []]
-    let call = try Regex(#"(?:^|[\s;(])(?:(log|die|announce) ([a-z0-9]+\.[a-z0-9.-]+)|(step) ([a-z]+) [0-9]) "#)
+    let call = try Regex(#"(?:^|[\s;(])(?:(log|die|announce) ([a-z0-9]+\.[a-z0-9.-]+)|(step) ([a-z0-9]+) [0-9]) "#)
     for folder in ["bin", "lib"] {
       let files = try FileManager.default.contentsOfDirectory(
         at: Self.repository.appending(path: folder), includingPropertiesForKeys: nil)

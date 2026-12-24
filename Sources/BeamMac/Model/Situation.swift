@@ -22,6 +22,7 @@ struct Facts: Equatable, Sendable {
   var failure: ScriptMessage?
   /// What BeamMac was doing when `failure` came up.
   var failedActivity: Activity?
+  var graphics = GraphicsAPI.dx11
 }
 
 enum Stage: Equatable, Sendable {
@@ -104,7 +105,7 @@ enum Stage: Equatable, Sendable {
 }
 
 enum MainAction: Equatable, Sendable {
-  case lookAgain, installRosetta, chooseDisk, setUp, showSteam, openSteam, installGame, drive, resetGameSettings
+  case lookAgain, installRosetta, chooseDisk, setUp, showSteam, openSteam, installGame, drive, driveWithDX11, resetGameSettings
 }
 
 /// What the main button shows. `yourTurn` means a click is expected; the button
@@ -225,7 +226,14 @@ extension Situation {
         multiplayer ? "\(name), online with BeamMP" : frameLimit > 0 ? "\(name), up to \(frameLimit) fps" : "\(name)"
       self.init(.yourTurn(.drive), "Drive", detail, symbol: "play.fill", headline: "Ready to drive")
     case .starting:
-      self.init(.working(nil), "Starting BeamNG.drive", Self.launchDetail(facts))
+      if facts.progress?.id == .dx12 {
+        // Only the first time, and up to a few minutes long.
+        self.init(
+          .working(facts.progress?.percent.map { $0 / 100 }), "Downloading DirectX 12 support",
+          "About 100 MB, then the game starts")
+      } else {
+        self.init(.working(nil), "Starting BeamNG.drive", Self.launchDetail(facts))
+      }
     case .steamQuestion:
       self.init(
         .yourTurn(.showSteam), "Answer Steam’s Question", "BeamNG.drive starts afterwards", symbol: "macwindow",
@@ -258,6 +266,7 @@ extension Situation {
       case .prefix: "Creating the Windows folder"
       case .configure: "Applying settings"
       case .steam: "Installing Steam"
+      case .dx12: "Downloading DirectX 12 support"
       case nil: "\(progress.title)"
       }
     return "Step \(progress.step) of \(progress.total): \(String(localized: what))"
@@ -289,7 +298,7 @@ extension Situation {
 extension Notice {
   init?(_ facts: Facts, stage: Stage, diskName: String) {
     if stage.showsFailure, let failure = facts.failure {
-      self = Problem(failure).notice
+      self = Problem(failure).notice(facts)
       return
     }
     switch stage {

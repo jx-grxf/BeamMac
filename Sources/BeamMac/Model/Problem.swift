@@ -6,7 +6,20 @@ struct Problem {
 
   init(_ failure: ScriptMessage) { self.failure = failure }
 
-  var notice: Notice { Notice(isProblem: true, title: title, text: text) }
+  func notice(_ facts: Facts) -> Notice {
+    Notice(isProblem: true, title: title, text: offersDX11(facts) && isAboutTheGame ? Self.dx12Text : text)
+  }
+
+  private static let dx12Text: LocalizedStringResource =
+    "It was started with DirectX 12, which is still a beta. DirectX 11 is the recommended way."
+
+  /// The game did not come up. A failed download explains itself.
+  private var isAboutTheGame: Bool {
+    switch failure.error {
+    case .launchGameExited, .launchNoGame, .launchFailed: true
+    default: false
+    }
+  }
 
   var title: LocalizedStringResource {
     switch failure.error {
@@ -27,6 +40,7 @@ struct Problem {
     case .beammpUnreachable, .beammpVersion, .beammpChecksum, .beammpNoPort: "BeamMP didn’t start"
     case .settingsUnreadable: "The game’s settings are damaged"
     case .uninstallFailed, .uninstallNotOurs: "Not everything could be removed"
+    case .launchDX12MacOS: "DirectX 12 needs a newer macOS"
     case .launchAlreadyStarting, .launchUnanswered, .launchFailed, .launchNoGame, .launchUnknownOption,
       .launchUnknownUpscaler:
       "BeamNG.drive didn’t start"
@@ -44,8 +58,30 @@ struct Problem {
     }
   }
 
+  /// The start got far enough, or not far enough, for DirectX 12 to be the
+  /// reason. Logins, dialogs and a stuck Steam have nothing to do with it.
+  private var mayBeDX12: Bool {
+    switch failure.error {
+    case .launchGameExited, .launchNoGame, .launchFailed, .launchBackendMissing, .launchDX12MacOS, .scriptExit,
+      .setupUnpackFailed, .downloadNotFound, .downloadHTTP, .downloadConnection, .downloadInterrupted,
+      .downloadChecksum, .downloadWrite:
+      true
+    default: false
+    }
+  }
+
+  /// True if the way out is DirectX 11.
+  func offersDX11(_ facts: Facts) -> Bool {
+    facts.graphics == .dx12 && facts.failedActivity == .launch && mayBeDX12
+  }
+
   /// Nil where trying again makes no sense.
   func retry(_ facts: Facts, stage: Stage) -> Situation? {
+    if offersDX11(facts) {
+      return Situation(
+        .yourTurn(.driveWithDX11), "Start with DirectX 11", "Switches back to the recommended graphics",
+        symbol: "play.fill", verb: "Use DirectX 11", headline: title)
+    }
     switch failure.error {
     case .setupUnsupportedMac, .uninstallFailed, .uninstallNotOurs: return nil
     case .setupRosettaMissing:

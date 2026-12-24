@@ -53,7 +53,7 @@ BeamNG.drive has no Mac version. BeamMac sets up Wine, the Metal graphics layers
 - Starts Steam hidden when BeamMac opens, so the game is up in about 25 seconds.
 - Three looks (Smooth, Balanced, Beautiful) set quality, effects, traffic and frame limit together. Every value can be changed on its own.
 - **Online** starts the official [BeamMP](https://beammp.com) launcher first, for multiplayer servers.
-- When something fails, the window says why and offers the fix. **Copy Report** leaves out your name and Steam account.
+- When something fails, the window says why and offers the fix, for example the way back from DirectX 12 to DirectX 11. **Copy Report** leaves out your name and Steam account.
 
 **Controllers and mods**
 
@@ -68,7 +68,7 @@ BeamNG.drive has no Mac version. BeamMac sets up Wine, the Metal graphics layers
 
 **Limits**
 
-- The game runs with Direct3D 11. Direct3D 12 and Vulkan are not available.
+- The game runs with DirectX 11. DirectX 12 is a beta you can switch on under **Settings → Advanced**: little tested, the picture can have errors, and it needs macOS 15. Vulkan is not available.
 - Traffic costs the most frames, because every AI car computes its full physics on the processor.
 - Steering wheels and VR are untested.
 

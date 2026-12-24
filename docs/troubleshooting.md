@@ -56,7 +56,7 @@ BeamMac needs about 70 GB. To use another disk, change the storage location at t
 
 ## Flickering or missing objects
 
-Take your mods out and test again. If it stays, switch the graphics backend from DXMT to D3DMetal in the advanced settings. Clearing the shader cache on the maintenance page is safe.
+Take your mods out and test again. If DirectX 12 is on, go back to DirectX 11 under **Settings → Advanced**: 12 is a beta. Clearing the shader cache on the maintenance page is safe.
 
 ## The controller does nothing
 
