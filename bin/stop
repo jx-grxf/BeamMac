@@ -17,10 +17,11 @@ if [[ "$(lock_owner launch || true)" != "$PPID" ]]; then end_script launch || tr
 
 # A Wine process whose server died keeps spinning on a full core, and neither
 # wineserver -k nor SIGTERM reaches it. Its working directory still points
-# into the prefix.
+# into the prefix. Steam can be there twice, once under its Mac path and once
+# under the Windows one, and a survivor writes gigabytes of errors into the log.
 kill_orphans() {
   local pid found=""
-  for pid in $(pgrep -f '^[A-Z]:\\' || true); do
+  for pid in $(pgrep -f '^[A-Z]:\\|/drive_c/.*[Ss]team\.exe' || true); do
     in_prefix "$pid" || continue
     kill -9 "$pid" 2>/dev/null && found=1
   done
@@ -82,7 +83,5 @@ fi
 wine_env dxmt
 "$(wineserver_bin dxmt)" -k 2>/dev/null || true
 "$(wineserver_bin dxmt)" -w 2>/dev/null || true
-steam_scan
-if [[ -n "$STEAM_PID" ]]; then kill -9 "$STEAM_PID" 2>/dev/null || true; fi
 kill_orphans
 log stop.done "Stopped" "Gestoppt"

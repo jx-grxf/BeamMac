@@ -213,9 +213,20 @@ fi
 if scenario "Stopping a Steam that does not answer" "ok" "ok"; then
   drive --background; reaches ready
   touch "$FAKE/ignore-shutdown"
+  # Steam restarted itself, the old process is still there, and both outlive
+  # the wineserver.
+  left=()
+  for name in "$STEAM/steam.exe" 'C:\Program Files (x86)\Steam\steam.exe'; do
+    (cd "$STEAM" && exec -a "$name" cat <>"$FAKE/idle" >/dev/null 2>&1) & left+=($!)
+  done
   check "stops" stop
   check "by force" said stop.forced
   check "off" state_is off
+  survivors() { kill -0 "${left[0]}" 2>/dev/null || kill -0 "${left[1]}" 2>/dev/null; }
+  gone() { ! survivors; }
+  check "nothing is left" gone
+  kill -9 "${left[@]}" 2>/dev/null
+  wait "${left[@]}" 2>/dev/null
 fi
 
 if scenario "Stopping during a start" "login" "ok"; then
