@@ -68,8 +68,8 @@ A launcher that runs BeamNG.drive on Apple Silicon Macs. It installs Wine, the M
 
 1. Download the DMG from [Releases](https://github.com/jx-grxf/BeamMac/releases/latest) and drag BeamMac into Applications.
 2. Open BeamMac. The build is not notarized yet, so macOS blocks the first start: open **System Settings → Privacy & Security** and click **Open Anyway** next to BeamMac.
-3. Click **Install** in BeamMac.
-4. Log in to Steam when it opens, then click **Install** next to BeamNG.drive.
+3. Click **Set Up BeamNG.drive**.
+4. Log in to Steam when it opens, then click **Download BeamNG.drive**.
 
 You need to own BeamNG.drive on Steam.
 
