@@ -1,0 +1,98 @@
+#!/usr/bin/env bash
+# Usage: bin/measure run <name> [--seconds N] [--level NAME] [bin/beamng options]
+#          starts BeamNG, waits for Return in a level and records N seconds (60)
+#        bin/measure report [name...]
+#          compares the recordings in data/measurements
+# Frame times come from Apple's Metal HUD, which logs every frame once a second.
+# For a fair comparison: same level and car, nothing touched while it records,
+# Mac on power and cooled down, two or three recordings per setting.
+source "$(dirname "$0")/../lib/common.sh"
+source "$ROOT/lib/steam.sh"
+
+RESULTS="$DATA/measurements"
+
+# Reads metal-HUD lines, prints one "interval gpu" pair per frame in ms:
+# metal-HUD: <first frame>,<graphics memory>,<process memory>,<interval>,<gpu>,...
+# Every line comes twice, once with a [Logging] category.
+frames() {
+  tr -d '\r' <"$1" | awk '
+    /\[Logging\]/ { next }
+    { at = index($0, "metal-HUD: "); if (!at) next
+      n = split(substr($0, at + 11), v, ",")
+      for (i = 4; i + 1 <= n; i += 2) if (v[i] + 0 > 0) print v[i] + 0, v[i + 1] + 0 }'
+}
+
+# One line per recording. "1 % low" is the frame rate over the slowest
+# hundredth of the frames, a stutter a frame that took over twice the median.
+summary() {
+  local file="$1" name
+  name="$(basename "$file" .log)"
+  frames "$file" | sort -n | awk -v name="$name" -v start="$(sed -n 's/^start_seconds=//p' "$file")" '
+    function low(share,  count, i, sum) {
+      count = int(NR * share); if (count < 1) count = 1
+      for (i = NR - count + 1; i <= NR; i++) sum += t[i]
+      return 1000 * count / sum
+    }
+    { t[NR] = $1; total += $1; gpu += $2 }
+    END {
+      if (!NR) { printf "%-28s no frames\n", name; exit }
+      median = t[int((NR + 1) / 2)]
+      for (i = 1; i <= NR; i++) if (t[i] > 2 * median) stutters++
+      printf "%-28s %7.1f %8.1f %8.1f %9.1f %8.1f %9d %7s\n", name, 1000 * NR / total, low(0.01), low(0.001), median, gpu / NR, stutters, (start == "" ? "-" : start " s")
+    }'
+}
+
+report() {
+  local name files=()
+  if [[ $# -gt 0 ]]; then
+    for name in "$@"; do files+=("$RESULTS/$name"*.log); done
+  else
+    files=("$RESULTS"/*.log)
+  fi
+  [[ -f "${files[0]:-}" ]] || die measure.nothing "No recordings yet. Start with: bin/measure run <name>" \
+    "Noch keine Aufnahmen. Anfangen mit: bin/measure run <name>"
+  printf '%-28s %7s %8s %8s %9s %8s %9s %7s\n' recording fps "1% low" ".1% low" "median ms" "GPU ms" stutters start
+  for name in "${files[@]}"; do summary "$name"; done
+}
+
+record() {
+  local name="${1:-}" seconds=60 options=() began file from log="$DATA/logs/steam.log"
+  [[ "$name" =~ ^[A-Za-z0-9._-]+$ ]] || { sed -n '2,6p' "$0"; exit 1; }
+  shift
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --seconds) seconds="${2:-60}"; shift ;;
+      *) options+=("$1") ;;
+    esac
+    shift
+  done
+  steam_state
+  [[ "$STEAM_STATE" != running ]] || die measure.game-running "BeamNG is already running. Close it first." "BeamNG läuft schon. Beende es zuerst."
+  mkdir -p "$RESULTS"
+  file="$RESULTS/$name-$(date '+%Y%m%d-%H%M%S').log"
+  began=$SECONDS
+  "$ROOT/bin/beamng" --log-frames ${options[@]+"${options[@]}"}
+  {
+    echo "start_seconds=$((SECONDS - began))"
+    echo "options=${options[*]-}"
+    echo "macos=$(sw_vers -productVersion)"
+    echo "mac=$(sysctl -n hw.model) $(sysctl -n machdep.cpu.brand_string)"
+    echo "dxmt=$(cat "$ENGINES/dxmt/version" 2>/dev/null)"
+    echo "power=$(pmset -g batt | sed -n "1s/.*'\(.*\)'.*/\1/p")"
+    sed 's/^/config: /' "$DATA/dxmt.conf" 2>/dev/null || true
+  } >"$file"
+  printf '%s' "$(localized "Press Return once the car stands in the level and nothing loads any more. " \
+    "Drück Return, sobald das Auto im Level steht und nichts mehr lädt. ")"
+  read -r
+  from="$(wc -c <"$log")"
+  log measure.recording "Recording for $seconds seconds, hands off" "Aufnahme läuft $seconds Sekunden, nichts anfassen" "seconds=$seconds"
+  sleep "$seconds"
+  tail -c "+$((from + 1))" "$log" | grep -a 'metal-HUD: ' >>"$file" || true
+  report "$name"
+}
+
+case "${1:-}" in
+  run) shift; record "$@" ;;
+  report) shift; report "$@" ;;
+  *) sed -n '2,9p' "$0"; exit 1 ;;
+esac

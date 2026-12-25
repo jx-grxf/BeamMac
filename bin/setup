@@ -1,60 +1,160 @@
 #!/usr/bin/env bash
-# Usage: bin/setup   lädt Engine, DXMT, D3DMetal und Steam, legt den Prefix an
+# Usage: bin/setup   downloads the engine, DXMT, D3DMetal and Steam and creates the prefix
+# Running it again continues where it stopped.
 source "$(dirname "$0")/../lib/common.sh"
+source "$ROOT/lib/steam.sh"
+source "$ROOT/lib/engine.sh"
 
-[[ "$(uname -m)" == arm64 ]] || die "Nur für Apple-Silicon-Macs gebaut."
-arch -x86_64 /usr/bin/true 2>/dev/null || die "Rosetta fehlt: softwareupdate --install-rosetta --agree-to-license"
+STEPS=6
+# The parts take 3 GB with their downloads; the game is Steam's business.
+REQUIRED_GB=4
+
+# Without this a failing cp or tar would end the script without a word.
+set -E
+trap 'unexpected_failure "$BASH_COMMAND"' ERR
+unexpected_failure() {
+  (( BASH_SUBSHELL == 0 )) || return 0
+  local step="${CURRENT_STEP:-start}" command="${1%% *}"
+  die setup.step-failed \
+    "The setup stopped unexpectedly (step $step, $command). Try again; if it happens again, the log shows the reason." \
+    "Die Einrichtung ist unerwartet abgebrochen (Schritt $step, $command). Versuch es noch einmal; bleibt es dabei, steht der Grund im Protokoll." \
+    "step=$step" "command=$command"
+}
+
+check_mac() {
+  [[ "$(uname -m)" == arm64 ]] || die setup.unsupported-mac \
+    "BeamMac only runs on Macs with Apple Silicon." "BeamMac läuft nur auf Macs mit Apple Silicon."
+  arch -x86_64 /usr/bin/true 2>/dev/null || die setup.rosetta-missing \
+    "Rosetta is missing. Install it with: softwareupdate --install-rosetta --agree-to-license" \
+    "Rosetta fehlt. Installieren mit: softwareupdate --install-rosetta --agree-to-license"
+  mkdir -p "$BEAMMAC_HOME" 2>/dev/null && [[ -w "$BEAMMAC_HOME" ]] || die setup.not-writable \
+    "BeamMac cannot write to $BEAMMAC_HOME. Choose another folder or fix its permissions." \
+    "BeamMac darf nicht in $BEAMMAC_HOME schreiben. Wähl einen anderen Ordner oder ändere die Rechte." "path=$BEAMMAC_HOME"
+}
+
+check_space() {
+  [[ -x "$(wine_bin wined3d)" ]] && return 0
+  local free
+  free="$(df -Pk "$BEAMMAC_HOME" | awk 'NR == 2 { print int($4 / 1048576) }')"
+  (( free >= REQUIRED_GB )) || die setup.disk-space \
+    "Only $free GB free. The setup needs $REQUIRED_GB GB, BeamNG.drive another 60 GB." \
+    "Nur $free GB frei. Die Einrichtung braucht $REQUIRED_GB GB, BeamNG.drive weitere 60 GB." \
+    "free=$free" "required=$REQUIRED_GB"
+}
+
+# The app does not end a running setup when it quits; a second one would write
+# into the same files.
+claim_setup() {
+  local other
+  if other="$(lock_owner setup)"; then
+    die setup.already-running "Another setup is still running. Wait until it is done." \
+      "Es läuft schon eine Einrichtung. Warte, bis sie fertig ist." "pid=$other"
+  fi
+  take_lock setup
+}
 
 # Wine finds its libraries and its server relative to its own path
 # (lib/wine/../../bin), so Contents/MacOS is the engine's bin and
-# Contents/bin points there.
+# Contents/bin points there. The bundle gets its real name last: a wine binary
+# at the final path means the engine is complete.
 make_engine_app() {
-  local src="$1" app="$2"
+  local src="$1" final="$2" app="$2.partial"
+  rm -rf "$app"
   mkdir -p "$app/Contents"
   mv "$src/bin" "$app/Contents/MacOS"
   mv "$src/lib" "$app/Contents/lib"
   mv "$src/share" "$app/Contents/share"
   [[ -f "$src/version" ]] && mv "$src/version" "$app/Contents/version"
   ln -s MacOS "$app/Contents/bin"
+  rm -rf "$final"
+  mv "$app" "$final"
   rm -rf "$src"
 }
 
-write_engine_plist() {
-  local app="$1" id="$2"
-  cat >"$app/Contents/Info.plist" <<PLIST
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-  <key>CFBundleIdentifier</key><string>at.johannesgrof.BeamMac.$id</string>
-  <key>CFBundleName</key><string>BeamNG.drive</string>
-  <key>CFBundleExecutable</key><string>wine</string>
-  <key>CFBundlePackageType</key><string>APPL</string>
-  <key>LSApplicationCategoryType</key><string>public.app-category.racing-games</string>
-  <key>LSSupportsGameMode</key><true/>
-  <key>NSHighResolutionCapable</key><true/>
-</dict>
-</plist>
-PLIST
-  finish_engine_bundle "$app"
+# The entries hold several addresses in one string, split on purpose.
+# shellcheck disable=SC2086
+download_engine() {
+  local app="$1" entry version sha archive urls tmp="$ENGINES/wine.partial"
+  for entry in "${WINE_SOURCES[@]}"; do
+    read -r version sha urls <<<"$entry"
+    archive="$DOWNLOADS/wine/$(basename "${urls%% *}")"
+    # BeamMac 0.1 saved the engine under this name.
+    [[ -f "$DOWNLOADS/wine/engine.tar.xz" && ! -f "$archive" ]] && mv "$DOWNLOADS/wine/engine.tar.xz" "$archive"
+    if ! try_fetch "$sha" "$archive" $urls; then
+      if source_gone; then continue; else fetch_failed; fi
+    fi
+    log setup.unpack "Unpacking Wine $version" "Entpacke Wine $version" "part=wine" "version=$version"
+    unpack "$archive" "$tmp"
+    make_engine_app "$tmp/wswine.bundle" "$app"
+    echo "$version" >"$WINE_VERSION_FILE"
+    # The other engines are clones of the old one, and the backup holds its DLLs.
+    rm -rf "$tmp" "$(dirname "$(engine_dir d3dmetal)")" "$(dirname "$(engine_dir wined3d)")" "$ENGINES/wine-builtin-backup"
+    return 0
+  done
+  fetch_failed
 }
 
-STEPS=6
+# The template brings the libraries, which the engine needs, and D3DMetal, which
+# is optional: with the libraries in place a failed download is not an error.
+# shellcheck disable=SC2086
+download_template() {
+  local entry version sha archive urls contents tmp="$ENGINES/template.partial"
+  for entry in "${TEMPLATE_SOURCES[@]}"; do
+    read -r version sha urls <<<"$entry"
+    archive="$DOWNLOADS/template/$(basename "${urls%% *}")"
+    if ! try_fetch "$sha" "$archive" $urls; then
+      if source_gone; then continue; fi
+      if [[ -d "$ENGINES/frameworks" ]]; then return 0; else fetch_failed; fi
+    fi
+    log setup.unpack "Unpacking the libraries and D3DMetal" "Entpacke Bibliotheken und D3DMetal" "part=template" "version=$version"
+    contents="Template-$version.app/Contents"
+    unpack "$archive" "$tmp" "$contents/Frameworks" "$contents/SharedSupport/renderer/d3dmetal"
+    if [[ ! -d "$ENGINES/frameworks" || -f "$ENGINES/frameworks/$LIBRARIES_ONLY" ]]; then
+      rm -rf "$ENGINES/frameworks"
+      mv "$tmp/$contents/Frameworks" "$ENGINES/frameworks"
+    fi
+    rm -rf "$ENGINES/d3dmetal"
+    mv "$tmp/$contents/SharedSupport/renderer/d3dmetal" "$ENGINES/d3dmetal"
+    rm -rf "$tmp"
+    return 0
+  done
+}
+
+# Marks libraries from download_libraries, which the next template replaces.
+LIBRARIES_ONLY=".without-gstreamer"
+
+# shellcheck disable=SC2086
+download_libraries() {
+  local entry version sha archive urls libs tmp="$ENGINES/libraries.partial"
+  for entry in "${LIBRARY_SOURCES[@]}"; do
+    read -r version sha urls <<<"$entry"
+    archive="$DOWNLOADS/libraries/$(basename "${urls%% *}")"
+    if ! try_fetch "$sha" "$archive" $urls; then
+      if source_gone; then continue; else fetch_failed; fi
+    fi
+    log setup.unpack "Unpacking the libraries" "Entpacke Bibliotheken" "part=libraries" "version=$version"
+    case "$archive" in
+      # A whole Wine, of which only the libraries are needed.
+      */wine-stable-*) unpack "$archive" "$tmp" --exclude '*/lib/wine/*' '*/Contents/Resources/wine/lib/*.dylib' ;;
+      *) unpack "$archive" "$tmp" ;;
+    esac
+    libs="$(dirname "$(find "$tmp" -name libgnutls.30.dylib)")"
+    # The engine loads MoltenVK under the Vulkan loader's name.
+    [[ -e "$libs/libvulkan.1.dylib" ]] || ln -s libMoltenVK.dylib "$libs/libvulkan.1.dylib"
+    touch "$libs/$LIBRARIES_ONLY"
+    mv "$libs" "$ENGINES/frameworks"
+    rm -rf "$tmp" "$archive"
+    return 0
+  done
+  fetch_failed
+}
 
 install_engine() {
-  step 1 "$STEPS" "Wine-Engine laden"
+  mkdir -p "$ENGINES"
+  step engine 1 "$STEPS" "Downloading the Wine engine" "Wine-Engine laden"
   local base; base="$(engine_dir dxmt)"
   local app; app="$(dirname "$base")"
-  if [[ ! -x "$base/MacOS/wine" ]]; then
-    if [[ ! -x "$ENGINES/wine/wswine.bundle/bin/wine" ]]; then
-      fetch "$WINE_URL" "$WINE_SHA" "$DOWNLOADS/wine/engine.tar.xz"
-      log "Entpacke Wine 10"
-      mkdir -p "$ENGINES/wine"
-      tar xJf "$DOWNLOADS/wine/engine.tar.xz" -C "$ENGINES/wine"
-    fi
-    make_engine_app "$ENGINES/wine/wswine.bundle" "$app"
-    rmdir "$ENGINES/wine" 2>/dev/null || true
-  fi
+  if [[ ! -x "$base/MacOS/wine" ]] || ! wine_current; then download_engine "$app"; fi
   write_engine_plist "$app" engine
   # Installs from before the engines became app bundles kept the variants as plain folders.
   for old in d3dmetal wined3d; do
@@ -63,34 +163,29 @@ install_engine() {
     fi
   done
 
-  step 2 "$STEPS" "DXMT, D3DMetal und Bibliotheken laden"
-  local tpl="Template-$TEMPLATE_VERSION.app/Contents"
-  if [[ ! -d "$ENGINES/frameworks" || ! -d "$ENGINES/dxmt" || ! -d "$ENGINES/d3dmetal" ]]; then
-    fetch "$TEMPLATE_URL" "$TEMPLATE_SHA" "$DOWNLOADS/template/Template-$TEMPLATE_VERSION.tar.xz"
-    log "Entpacke Bibliotheken, DXMT und D3DMetal"
-    local tmp="$DOWNLOADS/template/x"
-    rm -rf "$tmp" && mkdir -p "$tmp"
-    tar xJf "$DOWNLOADS/template/Template-$TEMPLATE_VERSION.tar.xz" -C "$tmp" \
-      "$tpl/Frameworks" "$tpl/SharedSupport/renderer/dxmt" "$tpl/SharedSupport/renderer/d3dmetal"
-    rm -rf "$ENGINES/frameworks" "$ENGINES/dxmt" "$ENGINES/d3dmetal"
-    mv "$tmp/$tpl/Frameworks" "$ENGINES/frameworks"
-    mv "$tmp/$tpl/SharedSupport/renderer/dxmt" "$ENGINES/dxmt"
-    mv "$tmp/$tpl/SharedSupport/renderer/d3dmetal" "$ENGINES/d3dmetal"
-    rm -rf "$tmp"
+  step graphics 2 "$STEPS" "Downloading DXMT, D3DMetal and libraries" "DXMT, D3DMetal und Bibliotheken laden"
+  if [[ ! -d "$ENGINES/frameworks" || ! -d "$ENGINES/d3dmetal" ]]; then
+    download_template
+    if [[ ! -d "$ENGINES/frameworks" ]]; then download_libraries; fi
+    if [[ ! -d "$ENGINES/d3dmetal" ]]; then
+      log setup.d3dmetal-unavailable \
+        "D3DMetal cannot be downloaded right now, continuing without it. BeamNG uses DXMT." \
+        "D3DMetal ist gerade nicht ladbar, es geht ohne weiter. BeamNG nutzt DXMT."
+    fi
   fi
 
   if [[ "$(cat "$ENGINES/dxmt/version" 2>/dev/null)" != "$DXMT_VERSION" ]]; then
-    fetch "$DXMT_URL" "$DXMT_SHA" "$DOWNLOADS/dxmt/$(basename "$DXMT_URL")"
-    log "Entpacke DXMT $DXMT_VERSION"
-    local dxmt_tmp="$DOWNLOADS/dxmt/x"
-    rm -rf "$dxmt_tmp" && mkdir -p "$dxmt_tmp"
-    tar xJf "$DOWNLOADS/dxmt/$(basename "$DXMT_URL")" -C "$dxmt_tmp"
+    local dxmt_archive dxmt_tmp="$ENGINES/dxmt.partial"
+    dxmt_archive="$DOWNLOADS/dxmt/$(basename "${DXMT_URLS[0]}")"
+    fetch "$DXMT_SHA" "$dxmt_archive" "${DXMT_URLS[@]}"
+    log setup.unpack "Unpacking DXMT $DXMT_VERSION" "Entpacke DXMT $DXMT_VERSION" "part=dxmt" "version=$DXMT_VERSION"
+    unpack "$dxmt_archive" "$dxmt_tmp"
     rm -rf "$ENGINES/dxmt"
     mv "$dxmt_tmp/dxmt" "$ENGINES/dxmt"
     rm -rf "$dxmt_tmp"
   fi
 
-  step 3 "$STEPS" "Engines einrichten"
+  step assemble 3 "$STEPS" "Setting up the engines" "Engines einrichten"
   # winemetal's .so and .dll halves must come from the same DXMT build.
   local lib="$base/lib/wine"
   cp "$ENGINES/dxmt/wine/x86_64-unix/winemetal.so" "$lib/x86_64-unix/"
@@ -98,21 +193,13 @@ install_engine() {
   cp "$ENGINES/dxmt/wine/i386-windows/winemetal.dll" "$lib/i386-windows/"
   # DLSS and NVAPI through MetalFX, only active with DXMT_ENABLE_NVEXT=1.
   for dll in nvngx nvapi64; do
-    [[ -f "$ENGINES/dxmt/wine/x86_64-windows/$dll.dll" ]] && cp "$ENGINES/dxmt/wine/x86_64-windows/$dll.dll" "$lib/x86_64-windows/"
+    if [[ -f "$ENGINES/dxmt/wine/x86_64-windows/$dll.dll" ]]; then
+      cp "$ENGINES/dxmt/wine/x86_64-windows/$dll.dll" "$lib/x86_64-windows/"
+    fi
   done
 
-  # D3DMetal replaces Wine's builtin d3d11/dxgi, so it lives in an APFS clone
-  # of the engine. Both engines share one prefix and one Steam install.
-  local d3dm; d3dm="$(engine_dir d3dmetal)"
-  if [[ ! -x "$d3dm/MacOS/wine" ]]; then
-    log "Baue D3DMetal-Variante der Engine"
-    cp -cR "$app" "$(dirname "$d3dm")"
-    mkdir -p "$d3dm/lib/external"
-    cp -R "$ENGINES/d3dmetal/external/." "$d3dm/lib/external/"
-    cp -R "$ENGINES/d3dmetal/wine/x86_64-windows/." "$d3dm/lib/wine/x86_64-windows/"
-    cp -R "$ENGINES/d3dmetal/wine/x86_64-unix/." "$d3dm/lib/wine/x86_64-unix/"
-  fi
-  write_engine_plist "$(dirname "$d3dm")" engine.d3dmetal
+  build_d3dmetal_engine
+  if [[ -d "$(engine_dir d3dmetal)" ]]; then write_engine_plist "$(dirname "$(engine_dir d3dmetal)")" engine.d3dmetal; fi
 
   # DXMT's DLLs carry the "Wine builtin DLL" marker, so Wine ignores copies in
   # system32 or next to the game and loads the engine's own wined3d versions.
@@ -128,11 +215,13 @@ install_engine() {
 
   local wd3d; wd3d="$(engine_dir wined3d)"
   if [[ ! -x "$wd3d/MacOS/wine" ]]; then
-    log "Baue WineD3D-Variante der Engine"
-    cp -cR "$app" "$(dirname "$wd3d")"
+    log setup.build-variant "Building the WineD3D engine" "Baue WineD3D-Variante der Engine" "backend=wined3d"
+    local wd3d_app; wd3d_app="$(dirname "$wd3d")"
+    clone_engine "$app" "$wd3d_app"
     for arch in x86_64-windows i386-windows; do
-      cp "$backup/$arch/"*.dll "$wd3d/lib/wine/$arch/"
+      cp "$backup/$arch/"*.dll "$wd3d_app.partial/Contents/lib/wine/$arch/"
     done
+    mv "$wd3d_app.partial" "$wd3d_app"
   fi
   write_engine_plist "$(dirname "$wd3d")" engine.wined3d
 }
@@ -199,25 +288,46 @@ EOF
 }
 
 install_steam() {
-  [[ -f "$(steam_exe)" ]] && { log "Steam ist schon installiert"; return 0; }
-  fetch "$STEAM_SETUP_URL" "" "$DOWNLOADS/steam/SteamSetup.exe"
-  log "Installiere Steam (Windows-Version)"
-  run_wine dxmt "$DOWNLOADS/steam/SteamSetup.exe" /S
+  [[ -f "$(steam_exe)" ]] && { log setup.steam-present "Steam is already installed" "Steam ist schon installiert"; return 0; }
+  fetch exe "$DOWNLOADS/steam/SteamSetup.exe" "${STEAM_SETUP_URLS[@]}"
+  log setup.steam-install "Installing Steam (Windows version)" "Installiere Steam (Windows-Version)"
+  run_wine dxmt "$DOWNLOADS/steam/SteamSetup.exe" /S || true
   "$(wineserver_bin dxmt)" -w
+  [[ -f "$(steam_exe)" ]] || die setup.steam-failed \
+    "The Steam installer ended without installing Steam. Try again; the log shows what Wine reported." \
+    "Der Steam-Installer hat Steam nicht installiert. Versuch es noch einmal; im Protokoll steht, was Wine gemeldet hat."
 }
 
+create_prefix() {
+  mkdir -p "$DATA"
+  # Skips the Mono and Gecko installer dialogs; Steam needs neither.
+  WINEDLLOVERRIDES="mscoree,mshtml=" run_wine dxmt wineboot --init || true
+  "$(wineserver_bin dxmt)" -w || true
+  [[ -f "$PREFIX/system.reg" && -d "$PREFIX/drive_c/windows/syswow64" ]] || die setup.prefix-failed \
+    "Wine could not create its Windows environment. Try again; the log shows what Wine reported." \
+    "Wine konnte die Windows-Umgebung nicht anlegen. Versuch es noch einmal; im Protokoll steht, was Wine gemeldet hat."
+}
+
+# Steam and the game run from the files that are about to change.
+end_steam_first() {
+  steam_scan
+  [[ -z "$GAME_PID" ]] || die setup.game-running "BeamNG is running. Close it first, then try again." \
+    "BeamNG läuft noch. Beende es und versuch es dann noch einmal."
+  if [[ -n "$SERVER_PID$STEAM_PID" ]]; then "$ROOT/bin/stop"; fi
+}
+
+check_mac
+claim_setup
+check_space
+end_steam_first
+# The Mac would otherwise go to sleep in the middle of a long download.
+caffeinate -i -w $$ &
 install_engine
-
-mkdir -p "$DATA"
-step 4 "$STEPS" "Windows-Umgebung anlegen"
-# Skips the Mono and Gecko installer dialogs; Steam needs neither.
-WINEDLLOVERRIDES="mscoree,mshtml=" run_wine dxmt wineboot --init
-"$(wineserver_bin dxmt)" -w
-
-step 5 "$STEPS" "Einstellungen setzen"
+step prefix 4 "$STEPS" "Creating the Windows environment" "Windows-Umgebung anlegen"
+create_prefix
+step configure 5 "$STEPS" "Applying the settings" "Einstellungen setzen"
 configure_prefix
 install_dxmt_prefix
-step 6 "$STEPS" "Steam installieren"
+step steam 6 "$STEPS" "Installing Steam" "Steam installieren"
 install_steam
-
-log "Fertig. Weiter mit: bin/steam   (einloggen, BeamNG installieren)"
+log setup.done "Done. Next: bin/steam   (log in, install BeamNG)" "Fertig. Weiter mit: bin/steam   (einloggen, BeamNG installieren)"

@@ -2,7 +2,7 @@ import AppKit
 import Foundation
 import Observation
 
-enum Profile: String, CaseIterable, Identifiable {
+enum Profile: String, CaseIterable, Identifiable, Sendable {
   case smooth
   case balanced
   case pretty
@@ -10,28 +10,81 @@ enum Profile: String, CaseIterable, Identifiable {
 
   var id: String { rawValue }
 
-  var title: String {
+  static let presets: [Profile] = [.smooth, .balanced, .pretty]
+
+  var title: LocalizedStringResource {
     switch self {
-    case .smooth: "Flüssig"
-    case .balanced: "Ausgewogen"
-    case .pretty: "Schön"
-    case .custom: "Eigene"
+    case .smooth: "Smooth"
+    case .balanced: "Balanced"
+    case .pretty: "Beautiful"
+    case .custom: "Custom"
     }
   }
 
-  var caption: String {
+  /// What the profile sets. No promise about speed: nobody measured that yet.
+  var summary: LocalizedStringResource {
     switch self {
-    case .smooth: "60 fps, niedrige Details, keine Spiegel und Effekte, kein Verkehr."
-    case .balanced: "Gleichmäßige 40 fps, normale Details, wenig Verkehr. Rückspiegel aus, weil sie die CPU am meisten kosten."
-    case .pretty: "60 fps, hohe Details, alle Effekte, etwas Verkehr."
-    case .custom: "Eigene Werte von der Seite Spiel."
+    case .smooth: "Simple graphics, no mirrors, no traffic."
+    case .balanced: "Normal graphics with contact shadows, no mirrors, no traffic."
+    case .pretty: "High graphics with mirrors, reflections and traffic."
+    case .custom: "Your own values from Settings."
     }
+  }
+
+  func preset(refreshRate: Int) -> GamePreset? {
+    // 40 fps is a third of 120 Hz and 30 fps half of 60 Hz, so every frame stays
+    // up equally long. The CPU limits BeamNG, and more detail does not make it
+    // faster, so no profile above Smooth asks for more than that.
+    let steady = refreshRate % 40 == 0 ? 40 : 30
+    return switch self {
+    case .smooth:
+      GamePreset(
+        frameLimit: 60, quality: .low, screenSpaceShadows: false, grassDensity: 0.25, renderScale: 0.5,
+        trafficCars: 2, parkedCars: 0)
+    case .balanced:
+      GamePreset(
+        frameLimit: steady, quality: .normal, screenSpaceShadows: true, grassDensity: 0.5, renderScale: 0.5,
+        trafficCars: 3, parkedCars: 3)
+    case .pretty:
+      GamePreset(
+        frameLimit: steady, quality: .high, ambientOcclusion: true, depthOfField: true, screenSpaceShadows: true,
+        mirrors: true, reflections: true, grassDensity: 0.75, renderScale: 0.67, trafficOnLoad: true,
+        trafficCars: 5, parkedCars: 6)
+    case .custom: nil
+    }
+  }
+}
+
+/// The values of a profile, so the text about it and the settings cannot differ.
+struct GamePreset: Equatable, Sendable {
+  var frameLimit: Int
+  var quality: QualityLevel
+  var ambientOcclusion = false
+  var depthOfField = false
+  var motionBlur = false
+  var screenSpaceShadows: Bool
+  var mirrors = false
+  var reflections = false
+  var grassDensity: Double
+  var renderScale: Double
+  var trafficOnLoad = false
+  var trafficCars: Int
+  var parkedCars: Int
+
+  func differences(from other: GamePreset) -> Int {
+    [
+      frameLimit != other.frameLimit, quality != other.quality, ambientOcclusion != other.ambientOcclusion,
+      depthOfField != other.depthOfField, motionBlur != other.motionBlur,
+      screenSpaceShadows != other.screenSpaceShadows, mirrors != other.mirrors, reflections != other.reflections,
+      grassDensity != other.grassDensity, renderScale != other.renderScale, trafficOnLoad != other.trafficOnLoad,
+      trafficCars != other.trafficCars, parkedCars != other.parkedCars,
+    ].filter { $0 }.count
   }
 }
 
 /// BeamNG's own quality presets; the values behind them come from the game's
 /// settingsPresets.json, so they follow game updates.
-enum QualityLevel: String, CaseIterable, Identifiable {
+enum QualityLevel: String, CaseIterable, Identifiable, Sendable {
   case lowest = "Lowest"
   case low = "Low"
   case normal = "Normal"
@@ -40,12 +93,12 @@ enum QualityLevel: String, CaseIterable, Identifiable {
 
   var id: String { rawValue }
 
-  var title: String {
+  var title: LocalizedStringResource {
     switch self {
-    case .lowest: "Sehr niedrig"
-    case .low: "Niedrig"
+    case .lowest: "Very simple"
+    case .low: "Simple"
     case .normal: "Normal"
-    case .high: "Hoch"
+    case .high: "High"
     case .ultra: "Ultra"
     }
   }
@@ -58,11 +111,11 @@ enum DisplayMode: String, CaseIterable, Identifiable {
 
   var id: String { rawValue }
 
-  var title: String {
+  var title: LocalizedStringResource {
     switch self {
-    case .borderless: "Randlos"
-    case .fullscreen: "Vollbild"
-    case .window: "Fenster"
+    case .borderless: "Borderless"
+    case .fullscreen: "Full Screen"
+    case .window: "Window"
     }
   }
 }
@@ -119,65 +172,46 @@ final class GameSettings {
     wasdSteering = d.object(forKey: "game.wasdSteering") as? Bool ?? true
   }
 
+  /// False until somebody, or the first start, picked a profile.
+  static var hasStoredProfile: Bool { UserDefaults.standard.string(forKey: "game.profile") != nil }
+
   func apply(_ profile: Profile, launch: LaunchSettings) {
-    guard profile != .custom else {
+    guard let preset = profile.preset(refreshRate: Self.refreshRate) else {
       self.profile = .custom
       return
     }
     applying = true
     defer { applying = false }
-    switch profile {
-    case .smooth:
-      // BeamNG's main thread runs under Rosetta and stays well below 120 fps
-      // even at low details, so 120 only produces uneven frames.
-      launch.frameLimit = 60
-      quality = .low
-      ambientOcclusion = false
-      depthOfField = false
-      motionBlur = false
-      screenSpaceShadows = false
-      mirrors = false
-      reflections = false
-      grassDensity = 0.25
-      renderScale = 0.5
-      trafficOnLoad = false
-      trafficCars = 2
-      parkedCars = 0
-    case .balanced:
-      launch.frameLimit = LaunchSettings.steadyFrameLimit
-      quality = .normal
-      ambientOcclusion = false
-      depthOfField = false
-      motionBlur = false
-      screenSpaceShadows = true
-      // Mirrors draw the scene a second time, all of it on the main thread
-      // that already limits the frame rate.
-      mirrors = false
-      reflections = false
-      grassDensity = 0.5
-      renderScale = 0.5
-      trafficOnLoad = false
-      trafficCars = 3
-      parkedCars = 3
-    case .pretty:
-      launch.frameLimit = 60
-      quality = .high
-      ambientOcclusion = true
-      depthOfField = true
-      motionBlur = false
-      screenSpaceShadows = true
-      mirrors = true
-      reflections = true
-      grassDensity = 0.75
-      renderScale = 0.67
-      trafficOnLoad = true
-      trafficCars = 5
-      parkedCars = 6
-    case .custom:
-      break
-    }
+    launch.frameLimit = preset.frameLimit
+    quality = preset.quality
+    ambientOcclusion = preset.ambientOcclusion
+    depthOfField = preset.depthOfField
+    motionBlur = preset.motionBlur
+    screenSpaceShadows = preset.screenSpaceShadows
+    mirrors = preset.mirrors
+    reflections = preset.reflections
+    grassDensity = preset.grassDensity
+    renderScale = preset.renderScale
+    trafficOnLoad = preset.trafficOnLoad
+    trafficCars = preset.trafficCars
+    parkedCars = preset.parkedCars
     self.profile = profile
     save()
+  }
+
+  private var current: GamePreset {
+    GamePreset(
+      frameLimit: 0, quality: quality, ambientOcclusion: ambientOcclusion, depthOfField: depthOfField,
+      motionBlur: motionBlur, screenSpaceShadows: screenSpaceShadows, mirrors: mirrors, reflections: reflections,
+      grassDensity: grassDensity, renderScale: renderScale, trafficOnLoad: trafficOnLoad, trafficCars: trafficCars,
+      parkedCars: parkedCars)
+  }
+
+  func changedCount(from profile: Profile, frameLimit: Int) -> Int {
+    guard let preset = profile.preset(refreshRate: Self.refreshRate) else { return 0 }
+    var now = current
+    now.frameLimit = frameLimit
+    return now.differences(from: preset) + (displayMode == .borderless ? 0 : 1)
   }
 
   /// Call when a value outside this class that belongs to a profile changes.
@@ -200,6 +234,19 @@ final class GameSettings {
     max(60, NSScreen.gameScreen?.maximumFramesPerSecond ?? 60)
   }
 
+  /// BeamNG saves the size a player gives its window as the resolution. Without
+  /// one that fits, the window leaves room for its title bar and other apps.
+  private static func windowSize(
+    on screen: (width: Int, height: Int), saved values: [String: Any]
+  ) -> (width: Int, height: Int) {
+    let saved = (values["GraphicDisplayResolutions"] as? String ?? "").split(separator: " ").compactMap { Int($0) }
+    if values["GraphicDisplayModes"] as? String == DisplayMode.window.rawValue, saved.count == 2,
+      (640...screen.width).contains(saved[0]), (400..<screen.height).contains(saved[1]) {
+      return (saved[0], saved[1])
+    }
+    return (screen.width * 4 / 5, screen.height * 4 / 5)
+  }
+
   func write(to userFolder: URL, gameDirectory: URL, launch: LaunchSettings) throws {
     let settingsURL = userFolder.appending(path: "settings/settings.json")
     // A file that exists but does not parse stops the launch: writing only our
@@ -212,21 +259,25 @@ final class GameSettings {
     }
 
     let size = Self.screenSize
-    // Wine runs without Retina mode, so the game only gets pixels where the
-    // BeamNG upscaler mode asks for them; the stock run stays at points.
-    let pixels = launch.gamePack && launch.upscaler == .game ? Self.backingScale : 1
+    // bin/beamng turns Retina mode on for everything but MetalFX; the size here
+    // has to be in the same unit, or the picture fills a quarter of the screen.
+    let pixels = launch.effectiveUpscaler.rendersInPixels ? Self.backingScale : 1
     values["GraphicOverallQuality"] = "Custom"
+    let screen = (width: Int(Double(size.width) * pixels), height: Int(Double(size.height) * pixels))
+    let resolution = displayMode == .window ? Self.windowSize(on: screen, saved: values) : screen
     values["GraphicDisplayModes"] = displayMode.rawValue
-    values["GraphicDisplayResolutions"] = "\(Int(Double(size.width) * pixels)) \(Int(Double(size.height) * pixels))"
+    values["GraphicDisplayResolutions"] = "\(resolution.width) \(resolution.height)"
     // BeamNG caps its HTML UI at 1080 lines by default and stretches it above
     // that, which blurs every menu on a Retina panel.
     values["uiUpscaling"] = launch.gamePack ? 0 : 1080
-    switch launch.gamePack ? launch.upscaler : .off {
+    switch launch.effectiveUpscaler {
     case .game:
       // DLSS goes through DXMT's NV extension to MetalFX's temporal scaler.
       // Without it BeamNG picks the next temporal upscaler on its own.
       values["GraphicAntialias"] = 4
-      values["GraphicAntialiasType"] = "dlss"
+      // DirectX 12 has no such extension, but there BeamNG's own FSR works on
+      // every GPU.
+      values["GraphicAntialiasType"] = launch.graphics == .dx12 ? "fsrCustom" : "dlss"
       values["GraphicUpscalingQuality"] = renderScale
     case .metalFX, .off:
       values["GraphicAntialias"] = 4
@@ -250,7 +301,7 @@ final class GameSettings {
     // add latency on top. Other backends fall back to the game's limiter.
     // Without the pack the game limits and syncs itself, as it would under plain Wine.
     values["vsync"] = !launch.gamePack
-    let gameLimiter = (launch.backend != .dxmt || !launch.gamePack) && launch.frameLimit > 0
+    let gameLimiter = (launch.graphics != .dx11 || !launch.gamePack) && launch.frameLimit > 0
     values["fpsLimitEnabled"] = gameLimiter
     if gameLimiter { values["fpsLimit"] = launch.frameLimit }
 
