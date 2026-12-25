@@ -1,19 +1,25 @@
 import Foundation
 
-/// A download or install Steam runs for BeamNG. Steam keeps the counters in the
-/// app manifest current while it works, so they double as progress.
+/// A download or install Steam runs for BeamNG. Steam may leave the counters in
+/// the app manifest at zero for minutes, so what it has written counts first.
 struct GameTransfer: Equatable {
   var downloaded: Int64
   var toDownload: Int64
   var staged: Int64
   var toStage: Int64
   var paused: Bool
+  /// Bytes on disk in Steam's download folder, 0 when that says nothing.
+  var written: Int64 = 0
+
+  var measuresFiles: Bool { written > 0 && toStage > 0 }
 
   /// Steam downloads compressed chunks first and then writes the files; the
   /// second phase can take as long as the first on a large update.
   var isDownloading: Bool { downloaded < toDownload }
 
   var fraction: Double {
+    // Steam still checks and moves the files once all of them are written.
+    if measuresFiles { return min(0.99, Double(written) / Double(toStage)) }
     if isDownloading { return toDownload > 0 ? Double(downloaded) / Double(toDownload) : 0 }
     return toStage > 0 ? Double(staged) / Double(toStage) : 1
   }
@@ -31,7 +37,7 @@ enum SteamManifest {
     let values = keyValues(text)
     let flags = Int(values["StateFlags"] ?? "") ?? 0
     guard flags & (updateRequired | updateRunning | updatePaused | updateStarted) != 0 else { return nil }
-    let transfer = GameTransfer(
+    var transfer = GameTransfer(
       downloaded: Int64(values["BytesDownloaded"] ?? "") ?? 0,
       toDownload: Int64(values["BytesToDownload"] ?? "") ?? 0,
       staged: Int64(values["BytesStaged"] ?? "") ?? 0,
@@ -39,6 +45,12 @@ enum SteamManifest {
       paused: flags & updatePaused != 0)
     // UpdateRequired alone, before Steam has sized the update, carries no numbers yet.
     guard transfer.toDownload > 0 || transfer.toStage > 0 else { return nil }
+    let folder = url.deletingLastPathComponent().appending(path: "downloading/284160")
+    // Steam reserves every file at full size first. Only a disk with sparse
+    // files, such as APFS, tells reserved from written.
+    if (try? folder.resourceValues(forKeys: [.volumeSupportsSparseFilesKey]))?.volumeSupportsSparseFiles == true {
+      transfer.written = folder.directorySize()
+    }
     return transfer
   }
 

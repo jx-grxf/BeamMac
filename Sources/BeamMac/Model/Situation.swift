@@ -278,6 +278,9 @@ extension Situation {
 
   private static func transferDetail(_ transfer: GameTransfer?) -> LocalizedStringResource {
     guard let transfer else { return "" }
+    if transfer.measuresFiles {
+      return "\(bytes(min(transfer.written, transfer.toStage))) of \(bytes(transfer.toStage))"
+    }
     if transfer.isDownloading { return "\(bytes(transfer.downloaded)) of \(bytes(transfer.toDownload))" }
     return "Steam is writing the files"
   }

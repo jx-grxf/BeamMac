@@ -27,6 +27,30 @@ struct SteamStatusTests {
     #expect(Set(states) == Set(SteamState.allCases.map(\.rawValue)))
   }
 
+  /// Steam leaves the counters at zero while it already writes an update.
+  @Test func progressCountsTheWrittenFiles() throws {
+    let folder = try TestFolder()
+    let manifest = try folder.write(
+      """
+      "AppState"
+      {
+      \t"StateFlags"\t\t"1030"
+      \t"BytesToDownload"\t\t"500000"
+      \t"BytesDownloaded"\t\t"0"
+      \t"BytesToStage"\t\t"4000000"
+      \t"BytesStaged"\t\t"0"
+      }
+      """, to: "steamapps/appmanifest_284160.acf")
+    #expect(SteamManifest.transfer(at: manifest)?.fraction == 0)
+
+    let file = try folder.write(String(repeating: "x", count: 1_000_000), to: "steamapps/downloading/284160/a.zip")
+    let handle = try FileHandle(forWritingTo: file)
+    try handle.truncate(atOffset: 4_000_000)
+    try handle.close()
+    let fraction = try #require(SteamManifest.transfer(at: manifest)?.fraction)
+    #expect(fraction > 0.2 && fraction < 0.35)
+  }
+
   private func makeHome() throws -> BeamMacHome {
     let root = FileManager.default.temporaryDirectory.resolvingSymlinksInPath()
       .appending(path: "BeamMacTests-\(UUID().uuidString)/Prüfung", directoryHint: .isDirectory)
