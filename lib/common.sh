@@ -305,8 +305,29 @@ set_steam_retina() {
   echo "$want" >"$state"
 }
 
+# The add-on built from lib/fullscreen.m, or nothing in a checkout without one.
+# It runs from a copy: macOS can refuse to load a library that still carries the
+# download's quarantine flag, and Wine would not start at all then.
+wine_addon() {
+  local source="$ROOT/lib/fullscreen.dylib" copy="$ENGINES/fullscreen.dylib"
+  if [[ -f "$source" ]] && ! cmp -s "$source" "$copy"; then
+    # A running Wine still has the old file mapped, so it is replaced as a whole.
+    { cat "$source" >"$copy.$$" && mv -f "$copy.$$" "$copy"; } 2>/dev/null || rm -f "$copy.$$"
+  fi
+  [[ ! -f "$copy" ]] || echo "$copy"
+}
+
+# Replaces the shell it runs in. The variable must not reach other programs, an
+# arm64 one could not load the Intel library and would end right away.
+start_wine() {
+  local backend="$1" addon; shift
+  addon="$(wine_addon)"
+  [[ -z "$addon" ]] || export DYLD_INSERT_LIBRARIES="$addon"
+  exec "$(wine_bin "$backend")" "$@"
+}
+
 run_wine() {
   local backend="$1"; shift
   wine_env "$backend"
-  "$(wine_bin "$backend")" "$@"
+  ( start_wine "$backend" "$@" )
 }

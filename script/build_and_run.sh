@@ -47,6 +47,11 @@ cp Resources/*.png "$APP_BUNDLE/Contents/Resources/"
 xcrun xcstringstool compile Resources/Localizable.xcstrings --output-directory "$APP_BUNDLE/Contents/Resources"
 mkdir -p "$APP_BUNDLE/Contents/Resources/BeamMac"
 cp -R bin lib config "$APP_BUNDLE/Contents/Resources/BeamMac/"
+# Wine is an Intel program, and so is everything it loads.
+ADDON="$APP_BUNDLE/Contents/Resources/BeamMac/lib/fullscreen.dylib"
+xcrun clang -arch x86_64 -mmacosx-version-min=14.0 -fobjc-arc -Os -Wall -Werror -dynamiclib \
+  -framework Foundation -o "$ADDON" lib/fullscreen.m
+rm "$APP_BUNDLE/Contents/Resources/BeamMac/lib/fullscreen.m"
 # Development builds also know the checkout, so an install that lives there
 # keeps its data. Release builds keep everything in Application Support.
 dev_keys=""
@@ -95,6 +100,7 @@ for part in XPCServices/Downloader.xpc XPCServices/Installer.xpc Autoupdate Upda
   "${sign[@]}" --preserve-metadata=entitlements "$SPARKLE/Versions/B/$part"
 done
 "${sign[@]}" "$SPARKLE"
+"${sign[@]}" "$ADDON"
 "${sign[@]}" "$APP_BUNDLE"
 codesign --verify --deep --strict "$APP_BUNDLE"
 

@@ -33,6 +33,7 @@ Setup knows a fixed version and SHA-256 for each part. What may be passed on als
 - If a start with DirectX 12 fails, or the game closes within 45 seconds, BeamMac offers DirectX 11. **Use Recommended** goes back as well.
 - The Game Pack is on by default: MSync for Wine's synchronization, AVX for Rosetta, no Steam overlay, and at most two frames queued ahead of the GPU instead of three. Turned off, the game starts the way plain Wine would.
 - The balanced profile limits the game to 40 fps on 120 Hz displays, a third of the refresh rate, so every frame stays on screen for the same time. Displays with 60 Hz get 30 fps.
+- As a window the game starts at 80 % of the display and then keeps the size you give it. The green button takes it to full screen. A small library, `lib/fullscreen.m`, is loaded into Wine for that; without it a strip as high as the title bar stays black.
 - The resolution follows the display with the menu bar, and the MetalFX factor follows its backing scale.
 
 ## Controllers

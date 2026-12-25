@@ -336,7 +336,7 @@ configure_steam_app() {
 # and exits within seconds. It hangs for good while that client is starting.
 hand_to_steam() {
   local pid
-  ( wine_env "$BACKEND"; exec "$(wine_bin "$BACKEND")" "$(steam_exe)" "$@" ) >>"$DATA/logs/steam.log" 2>&1 &
+  ( wine_env "$BACKEND"; start_wine "$BACKEND" "$(steam_exe)" "$@" ) >>"$DATA/logs/steam.log" 2>&1 &
   pid=$!
   local start=$SECONDS
   while (( SECONDS - start < ${HANDOFF_LIMIT:-$STEAM_LIMIT_HANDOFF} )); do
