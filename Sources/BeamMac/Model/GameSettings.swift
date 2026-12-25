@@ -234,6 +234,19 @@ final class GameSettings {
     max(60, NSScreen.gameScreen?.maximumFramesPerSecond ?? 60)
   }
 
+  /// BeamNG saves the size a player gives its window as the resolution. Without
+  /// one that fits, the window leaves room for its title bar and other apps.
+  private static func windowSize(
+    on screen: (width: Int, height: Int), saved values: [String: Any]
+  ) -> (width: Int, height: Int) {
+    let saved = (values["GraphicDisplayResolutions"] as? String ?? "").split(separator: " ").compactMap { Int($0) }
+    if values["GraphicDisplayModes"] as? String == DisplayMode.window.rawValue, saved.count == 2,
+      (640...screen.width).contains(saved[0]), (400..<screen.height).contains(saved[1]) {
+      return (saved[0], saved[1])
+    }
+    return (screen.width * 4 / 5, screen.height * 4 / 5)
+  }
+
   func write(to userFolder: URL, gameDirectory: URL, launch: LaunchSettings) throws {
     let settingsURL = userFolder.appending(path: "settings/settings.json")
     // A file that exists but does not parse stops the launch: writing only our
@@ -250,8 +263,10 @@ final class GameSettings {
     // has to be in the same unit, or the picture fills a quarter of the screen.
     let pixels = launch.effectiveUpscaler.rendersInPixels ? Self.backingScale : 1
     values["GraphicOverallQuality"] = "Custom"
+    let screen = (width: Int(Double(size.width) * pixels), height: Int(Double(size.height) * pixels))
+    let resolution = displayMode == .window ? Self.windowSize(on: screen, saved: values) : screen
     values["GraphicDisplayModes"] = displayMode.rawValue
-    values["GraphicDisplayResolutions"] = "\(Int(Double(size.width) * pixels)) \(Int(Double(size.height) * pixels))"
+    values["GraphicDisplayResolutions"] = "\(resolution.width) \(resolution.height)"
     // BeamNG caps its HTML UI at 1080 lines by default and stretches it above
     // that, which blurs every menu on a Retina panel.
     values["uiUpscaling"] = launch.gamePack ? 0 : 1080

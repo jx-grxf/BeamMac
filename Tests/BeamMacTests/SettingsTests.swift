@@ -57,6 +57,34 @@ struct SettingsTests {
     launch.useRecommended()
   }
 
+  @Test func windowKeepsTheSizeThePlayerGaveIt() throws {
+    let folder = try TestFolder()
+    let launch = LaunchSettings()
+    let game = GameSettings()
+    launch.useRecommended()
+    launch.upscaler = .metalFX
+    let before = game.displayMode
+    defer {
+      game.displayMode = before
+      launch.useRecommended()
+    }
+    game.displayMode = .window
+    func resolution(after mode: String, _ size: String) throws -> String? {
+      try folder.write(
+        #"{"GraphicDisplayModes": "\#(mode)", "GraphicDisplayResolutions": "\#(size)"}"#, to: "settings/settings.json")
+      try game.write(to: folder.url, gameDirectory: folder.url, launch: launch)
+      let data = try Data(contentsOf: folder.url.appending(path: "settings/settings.json"))
+      let values = try JSONSerialization.jsonObject(with: data) as? [String: Any]
+      return values?["GraphicDisplayResolutions"] as? String
+    }
+    let screen = GameSettings.screenSize
+    let fresh = "\(screen.width * 4 / 5) \(screen.height * 4 / 5)"
+    #expect(try resolution(after: "Window", "800 500") == "800 500")
+    #expect(try resolution(after: "Borderless", "800 500") == fresh)
+    #expect(try resolution(after: "Window", "\(screen.width) \(screen.height)") == fresh)
+    #expect(try resolution(after: "Window", "nonsense") == fresh)
+  }
+
   @Test func damagedGameSettingsAreNotOverwritten() throws {
     let folder = try TestFolder()
     try folder.write("{ broken", to: "settings/settings.json")
