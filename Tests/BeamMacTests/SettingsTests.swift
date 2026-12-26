@@ -85,6 +85,34 @@ struct SettingsTests {
     #expect(try resolution(after: "Window", "nonsense") == fresh)
   }
 
+  @Test func quickKeysComeAndGoWithoutTouchingThePlayersBindings() throws {
+    let folder = try TestFolder()
+    let launch = LaunchSettings()
+    let game = GameSettings()
+    let before = (game.wasdSteering, game.quickKeys)
+    defer { (game.wasdSteering, game.quickKeys) = before }
+    let map = "settings/inputmaps/keyboard.diff"
+    // The player tuned the up arrow and took the right arrow off steering.
+    try folder.write(
+      #"{"version": 1, "bindings": [{"control": "up", "action": "accelerate", "filterType": 2}, {"control": "h", "action": "horn"}], "removed": [{"control": "right", "action": "steer_right"}]}"#,
+      to: map)
+    func filters() throws -> [String: Int] {
+      try game.write(to: folder.url, gameDirectory: folder.url, launch: launch)
+      let data = try Data(contentsOf: folder.url.appending(path: map))
+      let diff = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+      let bindings = try #require(diff["bindings"] as? [[String: Any]])
+      return Dictionary(uniqueKeysWithValues: bindings.map { ($0["control"] as? String ?? "", $0["filterType"] as? Int ?? -1) })
+    }
+    (game.wasdSteering, game.quickKeys) = (true, true)
+    let quick = ["w": 1, "a": 1, "s": 1, "d": 1, "down": 1, "left": 1, "up": 2, "h": -1]
+    #expect(try filters() == quick)
+    #expect(try filters() == quick)
+    game.quickKeys = false
+    #expect(try filters() == ["w": -1, "a": -1, "s": -1, "d": -1, "up": 2, "h": -1])
+    game.wasdSteering = false
+    #expect(try filters() == ["up": 2, "h": -1])
+  }
+
   @Test func damagedGameSettingsAreNotOverwritten() throws {
     let folder = try TestFolder()
     try folder.write("{ broken", to: "settings/settings.json")

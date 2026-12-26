@@ -213,7 +213,7 @@ private struct PicturePage: View {
           ForEach(DisplayMode.allCases) { Text($0.title).tag($0) }
         } label: {
           Text("Display")
-          Text("Borderless fills the screen and lets you switch apps quickly.")
+          Text("Borderless fills the screen and lets you switch apps quickly. A window reacts a little later, even after the green button.")
         }
       }
 
@@ -255,6 +255,7 @@ private struct DrivingPage: View {
     Form {
       Section("Controls") {
         Switch("Drive with W A S D", "The arrow keys keep working.", isOn: $game.wasdSteering)
+        Switch("Quick keys", "Throttle and brake react at once, steering turns in sooner. Wheels spin and lock more easily.", isOn: $game.quickKeys)
       }
       Section("On the road") {
         Switch("Working mirrors", "Show what is behind you. Draws the scene a second time, so it costs speed.", isOn: $game.mirrors)

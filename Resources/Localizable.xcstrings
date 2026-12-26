@@ -818,12 +818,12 @@
         }
       }
     },
-    "Borderless fills the screen and lets you switch apps quickly.": {
+    "Borderless fills the screen and lets you switch apps quickly. A window reacts a little later, even after the green button.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Randlos füllt den Bildschirm, und du wechselst schnell zu anderen Apps."
+            "value": "Randlos füllt den Bildschirm, und du wechselst schnell zu anderen Apps. Ein Fenster reagiert etwas später, auch nach dem grünen Knopf."
           }
         }
       }
@@ -2646,6 +2646,16 @@
         }
       }
     },
+    "Quick keys": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Direkte Tasten"
+          }
+        }
+      }
+    },
     "Quick response": {
       "localizations": {
         "de": {
@@ -3911,6 +3921,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Diese BeamMac-Version bringt neuere mit."
+          }
+        }
+      }
+    },
+    "Throttle and brake react at once, steering turns in sooner. Wheels spin and lock more easily.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gas und Bremse wirken sofort, die Lenkung schlägt früher ein. Die Räder drehen leichter durch und blockieren eher."
           }
         }
       }

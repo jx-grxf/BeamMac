@@ -144,6 +144,7 @@ final class GameSettings {
   var trafficCars: Int { didSet { changed() } }
   var parkedCars: Int { didSet { changed() } }
   var wasdSteering: Bool { didSet { save() } }
+  var quickKeys: Bool { didSet { save() } }
 
   static let trafficRange = 1...20
   static let parkedRange = 0...16
@@ -170,6 +171,7 @@ final class GameSettings {
     trafficCars = d.object(forKey: "game.trafficCars") as? Int ?? 3
     parkedCars = d.object(forKey: "game.parkedCars") as? Int ?? 3
     wasdSteering = d.object(forKey: "game.wasdSteering") as? Bool ?? true
+    quickKeys = d.bool(forKey: "game.quickKeys")
   }
 
   /// False until somebody, or the first start, picked a profile.
@@ -315,6 +317,16 @@ final class GameSettings {
     ["control": "a", "action": "steer_left"],
     ["control": "d", "action": "steer_right"],
   ]
+  private static let arrowBindings: [[String: String]] = [
+    ["control": "up", "action": "accelerate"],
+    ["control": "down", "action": "brake"],
+    ["control": "left", "action": "steer_left"],
+    ["control": "right", "action": "steer_right"],
+  ]
+  /// FILTER_PAD in BeamNG's inputFilters.lua. For keys the game takes a third of
+  /// a second to full throttle and over half a second to full lock; as a gamepad
+  /// the pedals follow at once, and steering is quicker but still eased.
+  private static let padFilter = 1
 
   /// BeamNG drives with the arrow keys and moves the free camera with WASD.
   /// The diff adds WASD to driving and keeps every default binding. Bindings
@@ -322,19 +334,30 @@ final class GameSettings {
   private func writeKeyboardMap(in userFolder: URL) throws {
     let url = userFolder.appending(path: "settings/inputmaps/keyboard.diff")
     let exists = FileManager.default.fileExists(atPath: url.path)
-    guard wasdSteering || exists else { return }
+    guard wasdSteering || quickKeys || exists else { return }
     var diff = exists ? try Self.readJSON(url) : ["displayName": "Keyboard", "imagePack": "keyboard", "version": 1]
-    let isWASD = { (binding: Any) in
-      guard let binding = binding as? [String: Any] else { return false }
-      return Self.wasdBindings.contains {
-        $0["control"] == binding["control"] as? String && $0["action"] == binding["action"] as? String
-      }
+    let matches = { (binding: [String: Any], list: [[String: String]]) in
+      list.contains { $0["control"] == binding["control"] as? String && $0["action"] == binding["action"] as? String }
     }
-    var bindings = ((diff["bindings"] as? [Any]) ?? []).filter { !isWASD($0) }
-    if wasdSteering {
-      bindings += Self.wasdBindings as [Any]
-    } else if bindings.isEmpty && Set(diff.keys).isSubset(of: ["displayName", "imagePack", "version", "bindings"]) {
-      try FileManager.default.removeItem(at: url)
+    let isOurs = { (binding: Any) in
+      guard let binding = binding as? [String: Any] else { return false }
+      if matches(binding, Self.wasdBindings) { return true }
+      // The arrow keys are the game's own, so an entry with anything besides our
+      // filter is the player's.
+      return matches(binding, Self.arrowBindings) && binding.count == 3
+        && (binding["filterType"] as? NSNumber)?.intValue == Self.padFilter
+    }
+    var bindings = ((diff["bindings"] as? [Any]) ?? []).filter { !isOurs($0) }
+    let taken = bindings.compactMap { $0 as? [String: Any] }
+    let removed = (diff["removed"] as? [[String: Any]]) ?? []
+    var ours: [[String: Any]] = wasdSteering ? Self.wasdBindings : []
+    if quickKeys {
+      ours += Self.arrowBindings.filter { arrow in !(taken + removed).contains { matches($0, [arrow]) } }
+      ours = ours.map { $0.merging(["filterType": Self.padFilter]) { $1 } }
+    }
+    bindings += ours as [Any]
+    if bindings.isEmpty && Set(diff.keys).isSubset(of: ["displayName", "imagePack", "version", "bindings"]) {
+      if exists { try FileManager.default.removeItem(at: url) }
       return
     }
     diff["bindings"] = bindings
@@ -362,6 +385,7 @@ final class GameSettings {
     defaults.set(trafficCars, forKey: "game.trafficCars")
     defaults.set(parkedCars, forKey: "game.parkedCars")
     defaults.set(wasdSteering, forKey: "game.wasdSteering")
+    defaults.set(quickKeys, forKey: "game.quickKeys")
   }
 
   private static func readJSON(_ url: URL) throws -> [String: Any] {
