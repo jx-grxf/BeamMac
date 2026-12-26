@@ -410,7 +410,7 @@ private struct GraphicsChoice: View {
       Text("Recommended. The way the game has run since the first version.")
     }
     row(.dx12) {
-      Text("Sharper textures and newer effects. Little tested so far, the picture can have errors.")
+      Text("Sharper textures and newer effects. Little tested so far, the game can crash.")
       if !GraphicsAPI.isDX12Supported {
         Text("Needs macOS \(GraphicsAPI.dx12MacOS) or newer.")
       } else if needsDownload {

@@ -2,29 +2,6 @@
 
 The same answers in German: [johannesgrof.me/de/projects/beammac](https://johannesgrof.me/de/projects/beammac/#problems).
 
-## macOS does not open BeamMac
-
-<!-- Drop this section with the first notarized release. -->
-The build is not notarized yet, so macOS blocks the first start of every version. Close the message, open **System Settings → Privacy & Security**, scroll down and click **Open Anyway** next to BeamMac.
-
-## Setup stops without a message (0.1.1)
-
-<!-- Drop this section once the fixed release is out. -->
-Version 0.1.1 downloads a library package that has been replaced by a newer one at its source ([#2](https://github.com/jx-grxf/BeamMac/issues/2)). The progress bar disappears and nothing else happens.
-
-1. Click **Installieren** once and wait until the bar disappears.
-2. Paste this into Terminal. It loads the newer package from the same source, checks its SHA-256 and puts it where BeamMac expects it.
-3. Click **Installieren** again.
-
-```sh
-cd ~/Library/Application\ Support/BeamMac && mkdir -p engines/tmp && cd engines/tmp &&
-curl -fLO https://github.com/Sikarugir-App/Wrapper/releases/download/v1.0/Template-1.0.30.tar.xz &&
-echo "addfb59e7eebf19a8a5cd119f968c73c6ab81ef0b3f6b47d4ebc74383e920eca  Template-1.0.30.tar.xz" | shasum -a 256 -c &&
-tar xJf Template-1.0.30.tar.xz && cd Template-1.0.30.app/Contents &&
-mv Frameworks ../../../frameworks && mv SharedSupport/renderer/dxmt ../../../dxmt &&
-mv SharedSupport/renderer/d3dmetal ../../../d3dmetal && cd ../../.. && rm -rf tmp
-```
-
 ## BeamMac asks for Rosetta
 
 Wine, Steam and the game are Intel programs and need Rosetta 2. BeamMac offers to install it. The update to macOS 27 removes Rosetta, so BeamMac asks again afterwards. By hand:

@@ -129,7 +129,7 @@ struct DirectX12Tests {
     for (key, entry) in about {
       #expect((entry["localizations"] as? [String: Any])?["de"] != nil, "\(key)")
     }
-    let promise = "Sharper textures and newer effects. Little tested so far, the picture can have errors."
+    let promise = "Sharper textures and newer effects. Little tested so far, the game can crash."
     #expect(strings[promise] != nil)
   }
 }

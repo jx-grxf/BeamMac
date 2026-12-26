@@ -18,7 +18,7 @@ body:
     attributes:
       label: BeamMac version
       description: Menu BeamMac → About BeamMac
-      placeholder: 0.1.1
+      placeholder: 0.2.0
     validations:
       required: true
   - type: input
@@ -55,7 +55,7 @@ body:
     id: report
     attributes:
       label: Report from the app
-      description: Copy the report or the log from the maintenance page ("Wartung" → "Protokoll" in 0.1.1). Look through it first, it can contain your user name.
+      description: Copy the report or the log from the maintenance page. Look through it first, it can contain your user name.
       render: text
   - type: checkboxes
     id: mods

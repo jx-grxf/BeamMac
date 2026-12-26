@@ -20,16 +20,11 @@ BeamNG.drive has no Mac version. BeamMac sets up Wine, the Metal graphics layers
 
 ## Quick start
 
-<!-- First signed release: replace step 2 with "2. Open BeamMac. It is signed and checked by Apple." -->
 1. Download the DMG from [Releases](https://github.com/jx-grxf/BeamMac/releases/latest) and drag BeamMac into Applications.
-2. Open BeamMac. The build is not notarized yet, so macOS blocks the first start: open **System Settings → Privacy & Security** and click **Open Anyway** next to BeamMac.
+2. Open BeamMac. It is signed and checked by Apple.
 3. Click **Set Up BeamNG.drive**. BeamMac loads about 265 MB.
 4. Log in to Steam when it opens, then click **Download BeamNG.drive**.
 5. Pick a look and click **Drive**.
-
-<!-- Remove this block with the next release. -->
-> [!IMPORTANT]
-> **Version 0.1.1:** setup currently stops in its second step because a download has moved. [One Terminal command fixes it](docs/troubleshooting.md#setup-stops-without-a-message-011). The interface of 0.1.1 is in German; the [website](https://johannesgrof.me/projects/beammac/#release-note) translates the buttons you need.
 
 ## Requirements
 
@@ -68,7 +63,7 @@ BeamNG.drive has no Mac version. BeamMac sets up Wine, the Metal graphics layers
 
 **Limits**
 
-- The game runs with DirectX 11. DirectX 12 is a beta you can switch on under **Settings → Advanced**: little tested, the picture can have errors, and it needs macOS 15. Vulkan is not available.
+- The game runs with DirectX 11. DirectX 12 is a beta you can switch on under **Settings → Advanced**: little tested, the game can crash, and it needs macOS 15. Vulkan is not available.
 - Traffic costs the most frames, because every AI car computes its full physics on the processor.
 - Steering wheels and VR are untested.
 
@@ -78,8 +73,6 @@ The website has [player reports per chip](https://johannesgrof.me/projects/beamm
 
 | Problem | |
 |---|---|
-| macOS does not open BeamMac | [First start](docs/troubleshooting.md#macos-does-not-open-beammac) |
-| Setup stops without a message | [Terminal command for 0.1.1](docs/troubleshooting.md#setup-stops-without-a-message-011) |
 | Steam hangs or the game does not start | [Steam and game start](docs/troubleshooting.md#steam-hangs-or-the-game-does-not-start) |
 | Low frame rate or stutter | [Performance](docs/troubleshooting.md#low-frame-rate-or-stutter) |
 | Controller does nothing | [Controllers](docs/troubleshooting.md#the-controller-does-nothing) |

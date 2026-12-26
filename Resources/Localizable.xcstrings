@@ -3106,12 +3106,12 @@
         }
       }
     },
-    "Sharper textures and newer effects. Little tested so far, the picture can have errors.": {
+    "Sharper textures and newer effects. Little tested so far, the game can crash.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Schärfere Texturen und neuere Effekte. Noch wenig getestet, es kann zu Bildfehlern kommen."
+            "value": "Schärfere Texturen und neuere Effekte. Noch wenig getestet, das Spiel kann abstürzen."
           }
         }
       }
