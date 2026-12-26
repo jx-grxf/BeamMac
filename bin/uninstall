@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Usage: bin/uninstall --engine   removes Wine, DXMT, D3DMetal and the downloads; Steam, BeamNG and mods stay
+#        bin/uninstall --all      removes Steam, BeamNG, mods and saves on this Mac as well
+# A Steam library on another disk is left alone. The app itself goes to the Trash by hand.
+source "$(dirname "$0")/../lib/common.sh"
+source "$ROOT/lib/steam.sh"
+
+case "${1:-}" in
+  --engine) folders=("$ENGINES" "$DOWNLOADS") ;;
+  --all) folders=("$ENGINES" "$DOWNLOADS" "$DATA") ;;
+  *) sed -n '2,4p' "$0"; exit 1 ;;
+esac
+
+# BEAMMAC_HOME can point anywhere; only a folder that holds our engine or our
+# prefix is ours to empty.
+home="$(cd "$BEAMMAC_HOME" 2>/dev/null && pwd -P)" || home=""
+if [[ -z "$home" || "$home" == / || "$home" == "$(cd "$HOME" && pwd -P)" ]] \
+  || [[ ! -d "$ENGINES/BeamNG.app" && ! -f "$PREFIX/system.reg" ]]; then
+  die uninstall.not-ours "$BEAMMAC_HOME is not a BeamMac folder, nothing was removed." \
+    "$BEAMMAC_HOME ist kein BeamMac-Ordner, es wurde nichts entfernt." "path=$BEAMMAC_HOME"
+fi
+
+if lock_held setup || lock_held launch; then "$ROOT/bin/cancel"; fi
+steam_scan
+if [[ -n "$SERVER_PID$STEAM_PID" ]]; then "$ROOT/bin/stop"; fi
+
+log uninstall.removing "Removing files" "Entferne Dateien"
+for app in "$ENGINES"/*.app; do
+  if [[ -d "$app" ]]; then "$LSREGISTER" -u "$app" 2>/dev/null || true; fi
+done
+for folder in "${folders[@]}"; do
+  rm -rf "$folder" || die uninstall.failed "$folder could not be removed completely." \
+    "$folder ließ sich nicht ganz entfernen." "path=$folder"
+done
+# Only if nothing else is in there.
+rmdir "$BEAMMAC_HOME" 2>/dev/null || true
+log uninstall.done "Removed" "Entfernt"

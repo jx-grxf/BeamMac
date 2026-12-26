@@ -48,8 +48,7 @@ final class ControllerMonitor {
     if let saved, saved.count == 3 {
       lightColor = Color(red: saved[0], green: saved[1], blue: saved[2])
     } else {
-      // The crash-marker yellow of the app icon.
-      lightColor = Theme.crashYellow
+      lightColor = Theme.knob
     }
   }
 
@@ -70,6 +69,10 @@ final class ControllerMonitor {
     }
     reload()
   }
+
+  #if DEBUG
+    func setSample(_ controllers: [ControllerInfo]) { self.controllers = controllers }
+  #endif
 
   private func reload() {
     let all = GCController.controllers()

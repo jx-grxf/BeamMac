@@ -17,7 +17,7 @@ else
   : "${BEAMMAC_NOTARY_ISSUER_ID:?BEAMMAC_NOTARY_ISSUER_ID fehlt}"
   key="${BEAMMAC_NOTARY_KEY_PATH:-}"
   if [[ -z "$key" ]]; then
-    : "${BEAMMAC_NOTARY_KEY_P8_BASE64:?Schlüssel fehlt: BEAMMAC_NOTARY_KEY_PATH oder BEAMMAC_NOTARY_KEY_P8_BASE64}"
+    : "${BEAMMAC_NOTARY_KEY_P8_BASE64:?missing key: set BEAMMAC_NOTARY_KEY_PATH or BEAMMAC_NOTARY_KEY_P8_BASE64}"
     key_dir="$(mktemp -d)"
     trap 'rm -rf "$key_dir"' EXIT
     key="$key_dir/AuthKey_$BEAMMAC_NOTARY_KEY_ID.p8"

@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Help with common problems
+    url: https://github.com/jx-grxf/BeamMac/blob/main/docs/troubleshooting.md
+    about: Setup, Steam, controllers, BeamMP and performance.
+  - name: Hilfe auf Deutsch
+    url: https://johannesgrof.me/de/projects/beammac/#problems
+    about: Häufige Fehler und ihre Lösung.

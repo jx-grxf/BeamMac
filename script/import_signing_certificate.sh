@@ -27,5 +27,5 @@ security import "$p12" -k "$keychain" -P "$BEAMMAC_SIGN_P12_PASSWORD" -T /usr/bi
 # Lets codesign use the key without a dialog on the headless runner.
 security set-key-partition-list -S apple-tool:,apple: -s -k "$keychain_password" "$keychain" >/dev/null
 security list-keychains -d user -s "$keychain" login.keychain-db
-security find-identity -v -p codesigning "$keychain" | grep -q "Developer ID Application" ||
+grep -q "Developer ID Application" <<<"$(security find-identity -v -p codesigning "$keychain")" ||
   { echo "Im Zertifikat steckt keine Developer ID Application" >&2; exit 1; }
