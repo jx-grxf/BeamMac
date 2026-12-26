@@ -33,6 +33,13 @@ struct Question {
 
 /// Everything that asks before it happens.
 enum Questions {
+  static var moveToApplications: Question {
+    Question(
+      title: "Put BeamMac into Applications?",
+      text: "You opened it from the downloaded disk image. In Applications it stays on your Mac and can update itself. An older BeamMac there is replaced; your game, mods and saves stay.",
+      buttons: ["Move and Open"])
+  }
+
   static var quitGame: Question {
     Question(
       title: "Quit BeamNG.drive?", text: "Your current drive ends. Anything you have not saved in the game is lost.",

@@ -163,8 +163,8 @@ enum SetupStep: Int, CaseIterable, Identifiable {
   var caption: LocalizedStringResource {
     switch self {
     case .install: "Steam and what it needs to run on a Mac. About 265 MB."
-    case .login: "With your own account. Your password goes to Steam, not to BeamMac."
-    case .game: "About 55 GB, through Steam. You need to own the game there."
+    case .login: "With your Steam account, or a new one, which is free. Your password goes to Steam, not to BeamMac."
+    case .game: "About 55 GB, through Steam. You need to have bought the game there."
     }
   }
 
@@ -260,7 +260,7 @@ extension Situation {
     guard let progress = facts.progress else { return "Getting started" }
     let what: LocalizedStringResource =
       switch progress.id {
-      case .engine: "Downloading Wine"
+      case .engine: "Downloading Windows support"
       case .graphics: "Downloading graphics files"
       case .assemble: "Putting the parts together"
       case .prefix: "Creating the Windows folder"
@@ -320,7 +320,7 @@ extension Notice {
     case .welcome:
       self.init(
         isProblem: false, title: "Drive BeamNG on your Mac",
-        text: "BeamNG.drive is made for Windows. BeamMac installs what it needs to run here and keeps it in one folder.")
+        text: "The game is made for Windows. BeamMac gets everything it needs and takes you through it in three steps.")
     case .steamLogin where facts.steam.state == .login:
       self.init(
         isProblem: false, title: "Steam is open",

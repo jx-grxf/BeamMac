@@ -262,12 +262,11 @@ private struct DrivingPage: View {
       }
       Section("On the road") {
         Switch("Working mirrors", "Show what is behind you. Draws the scene a second time, so it costs speed.", isOn: $game.mirrors)
-        Switch("Traffic from the start", "Otherwise you turn it on in the game’s menu.", isOn: $game.trafficOnLoad)
         LabeledContent {
           CountStepper(value: $game.trafficCars, range: GameSettings.trafficRange)
         } label: {
           Text("Moving cars")
-          Text("Every one is fully simulated. Fewer cars mean more fps.")
+          Text("You turn traffic on in the game’s menu. Every car is fully simulated, so fewer cars mean more fps.")
         }
         LabeledContent {
           CountStepper(value: $game.parkedCars, range: GameSettings.parkedRange)

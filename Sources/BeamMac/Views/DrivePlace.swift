@@ -140,7 +140,6 @@ private struct ProfileTable: View {
   }
 
   private func traffic(_ preset: GamePreset) -> LocalizedStringResource {
-    if preset.trafficOnLoad { return "\(preset.trafficCars) cars" }
-    return "None"
+    "Up to \(preset.trafficCars) cars"
   }
 }

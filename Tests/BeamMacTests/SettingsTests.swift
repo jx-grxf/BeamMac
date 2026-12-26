@@ -152,6 +152,18 @@ struct SettingsTests {
     #expect(!UpdateService.isNewer("nightly", than: "0.2.0"))
   }
 
+  @Test func movingToApplicationsReplacesOnlyTheApp() throws {
+    let folder = try TestFolder()
+    try folder.write("new", to: "dmg/BeamMacTest.app/Contents/version")
+    try folder.write("other", to: "Applications/Other.app/Contents/version")
+    let target = try AppMover.install(
+      folder.url.appending(path: "dmg/BeamMacTest.app"), into: folder.url.appending(path: "Applications"))
+    #expect(try String(contentsOf: target.appending(path: "Contents/version"), encoding: .utf8) == "new")
+    let left = try FileManager.default.contentsOfDirectory(atPath: folder.url.appending(path: "Applications").path)
+    #expect(left.sorted() == ["BeamMacTest.app", "Other.app"])
+    #expect(!AppMover.isOnDiskImage(folder.url))
+  }
+
   @Test func betaUsersStayOnBeta() {
     #expect(UpdateService.Channel.initial(saved: nil, version: "0.2.0") == .stable)
     #expect(UpdateService.Channel.initial(saved: nil, version: "0.3.0-beta.1") == .beta)

@@ -35,6 +35,7 @@ struct BeamMacApp: App {
         .environment(navigation)
         .task {
           delegate.model = model
+          if await AppMover.offer() { return }
           model.startPolling()
         }
     }
@@ -119,5 +120,6 @@ enum ProjectLink {
   static let help = URL(string: "https://github.com/jx-grxf/BeamMac/issues")!
   static let source = URL(string: "https://github.com/jx-grxf/BeamMac")!
   static let releases = URL(string: "https://github.com/jx-grxf/BeamMac/releases/latest")!
+  static let steamAccount = URL(string: "https://store.steampowered.com/join/")!
   static let store = URL(string: "https://store.steampowered.com/app/284160/")!
 }

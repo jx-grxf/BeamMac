@@ -157,11 +157,35 @@ private struct SetupList: View {
       }
       Box { location }
       if [.welcome, .gameMissing, .steamLogin].contains(model.stage) {
-        Link("Buy the game on Steam", destination: ProjectLink.store)
-          .font(.callout)
-          .padding(.leading, Theme.s1)
+        Box {
+          if model.stage != .gameMissing {
+            missing("No Steam account yet?", "It is free and takes a few minutes.", "Create…", ProjectLink.steamAccount)
+            Divider().padding(.leading, 44)
+          }
+          missing("No BeamNG.drive yet?", "Buy it on Steam with the same account.", "Buy…", ProjectLink.store)
+        }
       }
     }
+  }
+
+  /// What somebody needs who starts from nothing. Opens in the browser.
+  private func missing(
+    _ title: LocalizedStringResource, _ text: LocalizedStringResource, _ button: LocalizedStringResource, _ url: URL
+  ) -> some View {
+    HStack(spacing: Theme.s3) {
+      Image(systemName: "questionmark.circle")
+        .font(.title3)
+        .foregroundStyle(.secondary)
+        .frame(width: 20)
+        .accessibilityHidden(true)
+      VStack(alignment: .leading, spacing: 2) {
+        Text(title).font(.body.weight(.medium))
+        Text(text).font(.callout).foregroundStyle(.secondary)
+      }
+      Spacer(minLength: Theme.s3)
+      Button { NSWorkspace.shared.open(url) } label: { Text(button) }
+    }
+    .padding(Theme.s3)
   }
 
   private func row(_ step: SetupStep) -> some View {

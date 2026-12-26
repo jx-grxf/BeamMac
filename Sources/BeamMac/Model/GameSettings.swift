@@ -24,9 +24,9 @@ enum Profile: String, CaseIterable, Identifiable, Sendable {
   /// What the profile sets. No promise about speed: nobody measured that yet.
   var summary: LocalizedStringResource {
     switch self {
-    case .smooth: "Simple graphics, no mirrors, no traffic."
-    case .balanced: "Normal graphics with contact shadows, no mirrors, no traffic."
-    case .pretty: "High graphics with mirrors, reflections and traffic."
+    case .smooth: "Simple graphics, no mirrors."
+    case .balanced: "Normal graphics with contact shadows, no mirrors."
+    case .pretty: "High graphics with mirrors and reflections."
     case .custom: "Your own values from Settings."
     }
   }
@@ -48,7 +48,7 @@ enum Profile: String, CaseIterable, Identifiable, Sendable {
     case .pretty:
       GamePreset(
         frameLimit: steady, quality: .high, ambientOcclusion: true, depthOfField: true, screenSpaceShadows: true,
-        mirrors: true, reflections: true, grassDensity: 0.75, renderScale: 0.67, trafficOnLoad: true,
+        mirrors: true, reflections: true, grassDensity: 0.75, renderScale: 0.67,
         trafficCars: 5, parkedCars: 6)
     case .custom: nil
     }
@@ -67,7 +67,6 @@ struct GamePreset: Equatable, Sendable {
   var reflections = false
   var grassDensity: Double
   var renderScale: Double
-  var trafficOnLoad = false
   var trafficCars: Int
   var parkedCars: Int
 
@@ -76,7 +75,7 @@ struct GamePreset: Equatable, Sendable {
       frameLimit != other.frameLimit, quality != other.quality, ambientOcclusion != other.ambientOcclusion,
       depthOfField != other.depthOfField, motionBlur != other.motionBlur,
       screenSpaceShadows != other.screenSpaceShadows, mirrors != other.mirrors, reflections != other.reflections,
-      grassDensity != other.grassDensity, renderScale != other.renderScale, trafficOnLoad != other.trafficOnLoad,
+      grassDensity != other.grassDensity, renderScale != other.renderScale,
       trafficCars != other.trafficCars, parkedCars != other.parkedCars,
     ].filter { $0 }.count
   }
@@ -140,7 +139,6 @@ final class GameSettings {
   /// Share of the panel's pixels per axis the 3D world renders at when BeamNG
   /// upscales. 0.5 matches what MetalFX gets from a points-sized frame.
   var renderScale: Double { didSet { changed() } }
-  var trafficOnLoad: Bool { didSet { changed() } }
   var trafficCars: Int { didSet { changed() } }
   var parkedCars: Int { didSet { changed() } }
   var wasdSteering: Bool { didSet { save() } }
@@ -167,7 +165,6 @@ final class GameSettings {
     reflections = d.object(forKey: "game.reflections") as? Bool ?? false
     grassDensity = d.object(forKey: "game.grassDensity") as? Double ?? 0.5
     renderScale = d.object(forKey: "game.renderScale") as? Double ?? 0.5
-    trafficOnLoad = d.object(forKey: "game.trafficOnLoad") as? Bool ?? false
     trafficCars = d.object(forKey: "game.trafficCars") as? Int ?? 3
     parkedCars = d.object(forKey: "game.parkedCars") as? Int ?? 3
     wasdSteering = d.object(forKey: "game.wasdSteering") as? Bool ?? true
@@ -194,7 +191,6 @@ final class GameSettings {
     reflections = preset.reflections
     grassDensity = preset.grassDensity
     renderScale = preset.renderScale
-    trafficOnLoad = preset.trafficOnLoad
     trafficCars = preset.trafficCars
     parkedCars = preset.parkedCars
     self.profile = profile
@@ -205,7 +201,7 @@ final class GameSettings {
     GamePreset(
       frameLimit: 0, quality: quality, ambientOcclusion: ambientOcclusion, depthOfField: depthOfField,
       motionBlur: motionBlur, screenSpaceShadows: screenSpaceShadows, mirrors: mirrors, reflections: reflections,
-      grassDensity: grassDensity, renderScale: renderScale, trafficOnLoad: trafficOnLoad, trafficCars: trafficCars,
+      grassDensity: grassDensity, renderScale: renderScale, trafficCars: trafficCars,
       parkedCars: parkedCars)
   }
 
@@ -301,7 +297,6 @@ final class GameSettings {
     values["GraphicGrassDensity"] = grassDensity
     // 0 means "pick by core count" in BeamNG, and Wine reports all 15 cores.
     values["trafficAmount"] = max(trafficCars, Self.trafficRange.lowerBound)
-    values["trafficLoadForFreeroam"] = trafficOnLoad
     values["trafficParkedVehicles"] = parkedCars > 0
     values["trafficParkingAmount"] = max(parkedCars, 1)
     // DXMT paces frames through Metal; the game's own limiter and vsync only
@@ -394,7 +389,6 @@ final class GameSettings {
     defaults.set(reflections, forKey: "game.reflections")
     defaults.set(grassDensity, forKey: "game.grassDensity")
     defaults.set(renderScale, forKey: "game.renderScale")
-    defaults.set(trafficOnLoad, forKey: "game.trafficOnLoad")
     defaults.set(trafficCars, forKey: "game.trafficCars")
     defaults.set(parkedCars, forKey: "game.parkedCars")
     defaults.set(wasdSteering, forKey: "game.wasdSteering")

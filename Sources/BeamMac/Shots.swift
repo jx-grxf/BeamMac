@@ -218,6 +218,7 @@ enum Shots {
         service.setSample(step: step, offer: offer)
         await shoot(UpdateView().environment(service), nil, "update/update-\(file)-\(name)", directory)
       }
+      await shoot(alert: Questions.moveToApplications, "dialogs/applications-\(name)", directory)
       await shoot(alert: Questions.quitGame, "dialogs/quit-game-\(name)", directory)
       await shoot(alert: Questions.uninstall, "dialogs/uninstall-\(name)", directory)
       await shoot(alert: Questions.move(to: "/Volumes/Games/BeamMac"), "dialogs/move-\(name)", directory)

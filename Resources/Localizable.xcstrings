@@ -117,46 +117,6 @@
         }
       }
     },
-    "%lld cars": {
-      "localizations": {
-        "de": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld Auto"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld Autos"
-                }
-              }
-            }
-          }
-        },
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld car"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld cars"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "%lld fps": {
       "localizations": {
         "de": {
@@ -287,12 +247,12 @@
         }
       }
     },
-    "About 55 GB, through Steam. You need to own the game there.": {
+    "About 55 GB, through Steam. You need to have bought the game there.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rund 55 GB über Steam. Das Spiel muss dir dort gehören."
+            "value": "Rund 55 GB, über Steam. Du musst das Spiel dort gekauft haben."
           }
         }
       }
@@ -557,6 +517,16 @@
         }
       }
     },
+    "BeamMac could not be copied": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BeamMac ließ sich nicht kopieren"
+          }
+        }
+      }
+    },
     "BeamMac Help": {
       "localizations": {
         "de": {
@@ -728,16 +698,6 @@
         }
       }
     },
-    "BeamNG.drive is made for Windows. BeamMac installs what it needs to run here and keeps it in one folder.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "BeamNG.drive ist für Windows gemacht. BeamMac installiert, was es hier zum Laufen braucht, und hält alles in einem Ordner."
-          }
-        }
-      }
-    },
     "BeamNG.drive is ready": {
       "localizations": {
         "de": {
@@ -888,12 +848,22 @@
         }
       }
     },
-    "Buy the game on Steam": {
+    "Buy it on Steam with the same account.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Spiel bei Steam kaufen"
+            "value": "Kauf es auf Steam mit demselben Konto."
+          }
+        }
+      }
+    },
+    "Buy…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaufen…"
           }
         }
       }
@@ -1148,6 +1118,16 @@
         }
       }
     },
+    "Create…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erstellen…"
+          }
+        }
+      }
+    },
     "Creating the Windows folder": {
       "localizations": {
         "de": {
@@ -1308,12 +1288,12 @@
         }
       }
     },
-    "Downloading Wine": {
+    "Downloading Windows support": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wine laden"
+            "value": "Lade die Windows-Unterstützung"
           }
         }
       }
@@ -1334,6 +1314,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lädt fehlende Teile neu. Spiel, Mods und Spielstände bleiben."
+          }
+        }
+      }
+    },
+    "Drag it into Applications in the window of the DMG. %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zieh es im Fenster des DMG in „Programme“. %@"
           }
         }
       }
@@ -1414,16 +1404,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Engine"
-          }
-        }
-      }
-    },
-    "Every one is fully simulated. Fewer cars mean more fps.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Jedes wird voll simuliert. Weniger Autos bringen mehr fps."
           }
         }
       }
@@ -1728,12 +1708,12 @@
         }
       }
     },
-    "High graphics with mirrors, reflections and traffic.": {
+    "High graphics with mirrors and reflections.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hohe Grafik mit Spiegeln, Reflexionen und Verkehr."
+            "value": "Hohe Grafik mit Spiegeln und Reflexionen."
           }
         }
       }
@@ -1844,6 +1824,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Es liegt schon in diesem Ordner."
+          }
+        }
+      }
+    },
+    "It is free and takes a few minutes.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es ist gratis und dauert ein paar Minuten."
           }
         }
       }
@@ -2240,6 +2230,16 @@
         }
       }
     },
+    "Move and Open": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verschieben und öffnen"
+          }
+        }
+      }
+    },
     "Move the game to “%@”?": {
       "localizations": {
         "de": {
@@ -2350,6 +2350,16 @@
         }
       }
     },
+    "No BeamNG.drive yet?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch kein BeamNG.drive?"
+          }
+        }
+      }
+    },
     "No controller": {
       "localizations": {
         "de": {
@@ -2400,6 +2410,16 @@
         }
       }
     },
+    "No Steam account yet?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch kein Steam-Konto?"
+          }
+        }
+      }
+    },
     "Nobody has tested wheels with BeamMac yet. Expect no force feedback.": {
       "localizations": {
         "de": {
@@ -2420,25 +2440,15 @@
         }
       }
     },
-    "None": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Keiner"
-          }
-        }
-      }
-    },
     "Normal": {
       "shouldTranslate": false
     },
-    "Normal graphics with contact shadows, no mirrors, no traffic.": {
+    "Normal graphics with contact shadows, no mirrors.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Normale Grafik mit Kontaktschatten, ohne Spiegel und Verkehr."
+            "value": "Normale Grafik mit Kontaktschatten, ohne Spiegel."
           }
         }
       }
@@ -2656,16 +2666,6 @@
         }
       }
     },
-    "Otherwise you turn it on in the game’s menu.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sonst schaltest du ihn im Spielmenü ein."
-          }
-        }
-      }
-    },
     "Paint and glass reflect what is around you. Costs a lot of speed.": {
       "localizations": {
         "de": {
@@ -2772,6 +2772,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fortschritt"
+          }
+        }
+      }
+    },
+    "Put BeamMac into Applications?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BeamMac in „Programme“ legen?"
           }
         }
       }
@@ -3386,12 +3396,12 @@
         }
       }
     },
-    "Simple graphics, no mirrors, no traffic.": {
+    "Simple graphics, no mirrors.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Einfache Grafik, ohne Spiegel und Verkehr."
+            "value": "Einfache Grafik, ohne Spiegel."
           }
         }
       }
@@ -3885,6 +3895,16 @@
         }
       }
     },
+    "The game is made for Windows. BeamMac gets everything it needs and takes you through it in three steps.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Spiel ist für Windows gemacht. BeamMac holt alles, was es braucht, und führt dich in drei Schritten durch."
+          }
+        }
+      }
+    },
     "The game then starts sooner after you click Drive.": {
       "localizations": {
         "de": {
@@ -4155,16 +4175,6 @@
         }
       }
     },
-    "Traffic from the start": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Verkehr von Anfang an"
-          }
-        }
-      }
-    },
     "Try Again": {
       "localizations": {
         "de": {
@@ -4261,6 +4271,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Deinstallieren …"
+          }
+        }
+      }
+    },
+    "Up to %lld cars": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bis zu %lld Autos"
           }
         }
       }
@@ -4471,12 +4491,12 @@
         }
       }
     },
-    "With your own account. Your password goes to Steam, not to BeamMac.": {
+    "With your Steam account, or a new one, which is free. Your password goes to Steam, not to BeamMac.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mit deinem eigenen Konto. Dein Passwort geht an Steam, nicht an BeamMac."
+            "value": "Mit deinem Steam-Konto oder einem neuen, das ist gratis. Dein Passwort geht an Steam, nicht an BeamMac."
           }
         }
       }
@@ -4587,6 +4607,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Du hast Version %@."
+          }
+        }
+      }
+    },
+    "You opened it from the downloaded disk image. In Applications it stays on your Mac and can update itself. An older BeamMac there is replaced; your game, mods and saves stay.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du hast es direkt aus der geladenen Datei geöffnet. In „Programme“ bleibt es auf deinem Mac und kann sich selbst aktualisieren. Ein älteres BeamMac dort wird ersetzt, dein Spiel, deine Mods und Spielstände bleiben."
+          }
+        }
+      }
+    },
+    "You turn traffic on in the game’s menu. Every car is fully simulated, so fewer cars mean more fps.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Den Verkehr schaltest du im Menü des Spiels ein. Jedes Auto wird voll berechnet, weniger Autos bringen also mehr fps."
           }
         }
       }

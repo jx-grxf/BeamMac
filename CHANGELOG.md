@@ -12,6 +12,8 @@ Setup works again, Steam starts reliably, and BeamMac has a new interface in Eng
 - New installations finish again. A library package that 0.1.1 needed had been removed at its source ([#2](https://github.com/jx-grxf/BeamMac/issues/2)). Most downloads now have a second address.
 - A broken download resumes. When a step fails, BeamMac says why and what to do about it.
 - You can choose the disk before setup.
+- Starting from nothing works too: BeamMac shows where to get a free Steam account and the game.
+- Opened straight from the DMG, BeamMac offers to put itself into Applications.
 
 **Steam**
 - Quitting BeamMac closes Steam properly, so your saves reach the Steam cloud. Before, Steam was cut off, and the next start could hang behind a hidden cloud dialog. The first start after this update may show that dialog one last time.
@@ -24,6 +26,7 @@ Setup works again, Steam starts reliably, and BeamMac has a new interface in Eng
 - English and German, light and dark. BeamMac follows your Mac, or you choose in the settings ([#1](https://github.com/jx-grxf/BeamMac/issues/1)).
 - Three looks set quality, traffic and frame limit together: Smooth, Balanced and Beautiful.
 - Mirrors, reflections and darker corners stay off when you turn them off. BeamNG 0.41 had stopped listening to the old switches, so they cost speed all the time.
+- Traffic starts from the game's own menu. BeamNG 0.41 no longer lets other apps turn it on; BeamMac still sets how many cars there are.
 - Mods can be turned off without deleting them.
 - Quick keys: throttle and brake follow the keyboard at once and steering turns in sooner. Off by default, under Settings.
 - Back up your saves, move the game to another disk, or remove everything.

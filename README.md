@@ -9,14 +9,13 @@ Unofficial free Mac app that installs and starts BeamNG.drive® on Apple Silicon
 ![Platform](https://img.shields.io/badge/platform-macOS%2014%2B%20·%20Apple%20Silicon-111111)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 
-<!-- Card from the website repo (npm run brand). Replace it with a screenshot of the drive page once the new interface is out. -->
-<img src="docs/images/beammac.png" alt="BeamMac, BeamNG.drive on your Mac: the app icon, a shift gate with a red knob, and a sketch of a car in front of a crash barrier" width="820">
+<img src="docs/images/beammac.png" alt="BeamMac on macOS: pick a look for BeamNG.drive, Smooth, Balanced or Beautiful, and click Drive" width="820">
 
 [Download](https://github.com/jx-grxf/BeamMac/releases/latest) · [Website](https://johannesgrof.me/projects/beammac/) · [Deutsch](https://johannesgrof.me/de/projects/beammac/) · [Help](docs/troubleshooting.md) · [Report a bug](https://github.com/jx-grxf/BeamMac/issues/new/choose)
 
 </div>
 
-BeamNG.drive has no Mac version. BeamMac sets up Wine, the Metal graphics layers and Steam for Windows, then starts the game with your mods and controller. This repository and [johannesgrof.me/projects/beammac](https://johannesgrof.me/projects/beammac/) are the official places to get it.
+**Play BeamNG.drive on a Mac, without Windows, a virtual machine or a paid tool.** The game has no Mac version. BeamMac sets up Wine, the Metal graphics layers and Steam for Windows, then starts the game with your mods and controller. You need no knowledge of any of that: the app takes you from the download to the first drive, step by step. This repository and [johannesgrof.me/projects/beammac](https://johannesgrof.me/projects/beammac/) are the official places to get it.
 
 ## Quick start
 
