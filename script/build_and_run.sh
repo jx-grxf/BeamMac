@@ -117,23 +117,7 @@ case "$MODE" in
   build) ;;
   release)
     dmg="$DIST_DIR/$APP_NAME-$APP_VERSION.dmg"
-    staging="$DIST_DIR/dmg"
-    rm -rf "$staging" "$dmg"
-    mkdir -p "$staging"
-    cp -R "$APP_BUNDLE" "$staging/"
-    ln -s /Applications "$staging/Applications"
-    cp "$APP_BUNDLE/Contents/Resources/AppIcon.icns" "$staging/.VolumeIcon.icns"
-    # The volume shows its own icon only with a flag on its root folder, which
-    # hdiutil does not copy, so it is set on a writable image first.
-    writable="$DIST_DIR/$APP_NAME-writable.dmg"
-    mount="$DIST_DIR/mount"
-    rm -rf "$writable" "$mount"
-    hdiutil create -volname "$APP_NAME" -srcfolder "$staging" -fs HFS+ -format UDRW "$writable" >/dev/null
-    hdiutil attach "$writable" -mountpoint "$mount" -nobrowse -noautoopen >/dev/null
-    xcrun SetFile -a C "$mount"
-    hdiutil detach "$mount" >/dev/null
-    hdiutil convert "$writable" -format UDZO -o "$dmg" >/dev/null
-    rm -rf "$staging" "$writable" "$mount"
+    "$ROOT_DIR/script/build_dmg.sh" "$APP_BUNDLE" "$dmg"
     [[ -n "${BEAMMAC_SIGN_IDENTITY:-}" ]] && codesign --force --timestamp --sign "$BEAMMAC_SIGN_IDENTITY" "$dmg"
     echo "$dmg"
     ;;
