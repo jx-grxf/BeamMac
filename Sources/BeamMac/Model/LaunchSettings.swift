@@ -65,7 +65,7 @@ enum Upscaler: String, CaseIterable, Identifiable {
 
   var caption: LocalizedStringResource {
     switch self {
-    case .game: "Only the 3D world is scaled up. Menus and text stay sharp."
+    case .game: "Only the 3D world is scaled up, with a simpler method. Menus and text stay sharp."
     case .metalFX: "The whole picture is scaled up, text included. Softer, and the least work for the Mac."
     case .off: "Every pixel is drawn. Sharp, and by far the slowest."
     }
@@ -74,7 +74,7 @@ enum Upscaler: String, CaseIterable, Identifiable {
   /// The game sees the screen in pixels unless DXMT's MetalFX does the scaling.
   var rendersInPixels: Bool { self != .metalFX }
 
-  static var choices: [Upscaler] { [.game, .metalFX, .off] }
+  static var choices: [Upscaler] { [.metalFX, .game, .off] }
 }
 
 extension NSScreen {
@@ -117,12 +117,12 @@ final class LaunchSettings {
       upscaler = saved
     } else {
       // Before the choice existed, MetalFX was a switch; off meant native.
-      upscaler = defaults.object(forKey: "metalFX") as? Bool == false ? .off : .game
+      upscaler = defaults.object(forKey: "metalFX") as? Bool == false ? .off : .metalFX
     }
     frameLimit = defaults.object(forKey: "frameLimit") as? Int ?? 60
     lowLatency = defaults.object(forKey: "lowLatency") as? Bool ?? true
     gamePack = defaults.object(forKey: "gamePack") as? Bool ?? true
-    if !Upscaler.choices.contains(upscaler) { upscaler = .game }
+    if !Upscaler.choices.contains(upscaler) { upscaler = .metalFX }
   }
 
   var arguments: [String] {
@@ -154,14 +154,14 @@ final class LaunchSettings {
   func useRecommended() {
     graphics = .dx11
     metalHUD = false
-    upscaler = .game
+    upscaler = .metalFX
     lowLatency = true
     gamePack = true
   }
 
   /// How many values of this page differ from the recommended ones.
   var changedCount: Int {
-    [graphics != .dx11, metalHUD, upscaler != .game, !lowLatency, !gamePack].filter { $0 }.count
+    [graphics != .dx11, metalHUD, upscaler != .metalFX, !lowLatency, !gamePack].filter { $0 }.count
   }
 
   private func save() {

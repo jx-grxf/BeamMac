@@ -36,5 +36,5 @@ Unofficial Mac app that installs and starts BeamNG.drive® on Apple Silicon. Swi
 
 1. Write `docs/releases/v<version>.md` in the players' words, then run `script/changelog.sh`.
 2. Raise the default version in `script/build_and_run.sh`.
-3. Push the tag `v<version>`. The release workflow builds, signs when the secrets are set, and publishes the DMG.
+3. Push the tag `v<version>`. The release workflow builds, signs when the secrets are set, and publishes the DMG and `appcast.xml`, the feed for the built-in updater.
 4. Remove notes about the previous version from `README.md` and `docs/troubleshooting.md`. The website shows version notes from `src/data/beammac.ts` in the johannesgrof.me repository.

@@ -2416,12 +2416,12 @@
         }
       }
     },
-    "Only the 3D world is scaled up. Menus and text stay sharp.": {
+    "Only the 3D world is scaled up, with a simpler method. Menus and text stay sharp.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nur die 3D-Welt wird hochskaliert. Menüs und Schrift bleiben scharf."
+            "value": "Nur die 3D-Welt wird hochskaliert, mit einem einfacheren Verfahren. Menüs und Schrift bleiben scharf."
           }
         }
       }

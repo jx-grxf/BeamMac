@@ -29,7 +29,7 @@ struct DirectX12Tests {
     launch.graphics = .dx11
     #expect(launch.arguments.suffix(2) == ["--upscaler", "metalfx"])
     launch.graphics = .dx12
-    #expect(launch.changedCount == 2)
+    #expect(launch.changedCount == 1)
     launch.useRecommended()
     #expect(launch.graphics == .dx11)
     #expect(launch.changedCount == 0)

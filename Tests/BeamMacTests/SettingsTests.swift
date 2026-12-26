@@ -113,6 +113,28 @@ struct SettingsTests {
     #expect(try filters() == ["up": 2, "h": -1])
   }
 
+  /// BeamNG turns these effects on and off through their quality, which every preset sets.
+  @Test func effectsStayOffWhateverThePresetSays() throws {
+    let folder = try TestFolder()
+    let launch = LaunchSettings()
+    let game = GameSettings()
+    let before = (game.quality, game.ambientOcclusion, game.mirrors, game.reflections)
+    defer { (game.quality, game.ambientOcclusion, game.mirrors, game.reflections) = before }
+    try folder.write(
+      #"{"High": {"PostFXSSAOGeneralQuality": "High", "GraphicDynMirrorsQuality": "High", "GraphicDynReflectionQuality": "Disabled"}}"#,
+      to: "lua/ge/extensions/core/settings/settingsPresets.json")
+    game.quality = .high
+    func levels(on: Bool) throws -> [String?] {
+      (game.ambientOcclusion, game.mirrors, game.reflections) = (on, on, on)
+      try game.write(to: folder.url, gameDirectory: folder.url, launch: launch)
+      let data = try Data(contentsOf: folder.url.appending(path: "settings/settings.json"))
+      let values = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+      return ["PostFXSSAOGeneralQuality", "GraphicDynMirrorsQuality", "GraphicDynReflectionQuality"].map { values[$0] as? String }
+    }
+    #expect(try levels(on: false) == ["Off", "Disabled", "Disabled"])
+    #expect(try levels(on: true) == ["High", "High", "Normal"])
+  }
+
   @Test func damagedGameSettingsAreNotOverwritten() throws {
     let folder = try TestFolder()
     try folder.write("{ broken", to: "settings/settings.json")

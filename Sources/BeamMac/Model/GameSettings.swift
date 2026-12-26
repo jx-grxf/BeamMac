@@ -274,8 +274,8 @@ final class GameSettings {
     values["uiUpscaling"] = launch.gamePack ? 0 : 1080
     switch launch.effectiveUpscaler {
     case .game:
-      // DLSS goes through DXMT's NV extension to MetalFX's temporal scaler.
-      // Without it BeamNG picks the next temporal upscaler on its own.
+      // BeamNG has its temporal upscalers only with DirectX 12. With 11 it falls
+      // back to SMAA and stretches the smaller picture.
       values["GraphicAntialias"] = 4
       // DirectX 12 has no such extension, but there BeamNG's own FSR works on
       // every GPU.
@@ -287,18 +287,23 @@ final class GameSettings {
       values["GraphicUpscalingQuality"] = 1
     }
     values["GraphicDisplayRefreshRates"] = Self.refreshRate
+    // The game derives the on/off switch from the quality, so a preset's quality
+    // would turn the effect back on.
     values["PostFXSSAOGeneralEnabled"] = ambientOcclusion
+    values["PostFXSSAOGeneralQuality"] = Self.level(values["PostFXSSAOGeneralQuality"], isOn: ambientOcclusion, off: "Off")
     values["PostFXDOFGeneralEnabled"] = depthOfField
     values["PostFXMotionBlurEnabled"] = motionBlur
     values["PostFXScreenSpaceShadowsEnabled"] = screenSpaceShadows
-    values["GraphicDynMirrorsEnabled"] = mirrors
-    values["GraphicDynReflectionEnabled"] = reflections
+    // BeamNG 0.41 dropped the separate switches for these two.
+    values["GraphicDynMirrorsQuality"] = Self.level(values["GraphicDynMirrorsQuality"], isOn: mirrors, off: "Disabled")
+    values["GraphicDynReflectionQuality"] = Self.level(
+      values["GraphicDynReflectionQuality"], isOn: reflections, off: "Disabled")
     values["GraphicGrassDensity"] = grassDensity
     // 0 means "pick by core count" in BeamNG, and Wine reports all 15 cores.
     values["trafficAmount"] = max(trafficCars, Self.trafficRange.lowerBound)
     values["trafficLoadForFreeroam"] = trafficOnLoad
     values["trafficParkedVehicles"] = parkedCars > 0
-    values["trafficParkedAmount"] = max(parkedCars, 1)
+    values["trafficParkingAmount"] = max(parkedCars, 1)
     // DXMT paces frames through Metal; the game's own limiter and vsync only
     // add latency on top. Other backends fall back to the game's limiter.
     // Without the pack the game limits and syncs itself, as it would under plain Wine.
@@ -309,6 +314,14 @@ final class GameSettings {
 
     try Self.writeJSON(values, to: settingsURL)
     try writeKeyboardMap(in: userFolder)
+  }
+
+  /// The preset's level for an effect that is on, or Normal where the preset
+  /// leaves it off.
+  private static func level(_ preset: Any?, isOn: Bool, off: String) -> String {
+    guard isOn else { return off }
+    guard let preset = preset as? String, preset != off else { return "Normal" }
+    return preset
   }
 
   private static let wasdBindings: [[String: String]] = [
