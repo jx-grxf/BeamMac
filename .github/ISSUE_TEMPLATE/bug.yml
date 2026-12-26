@@ -55,7 +55,7 @@ body:
     id: report
     attributes:
       label: Report from the app
-      description: Copy the report or the log from the maintenance page. Look through it first, it can contain your user name.
+      description: Copy the report or the log from Settings → Advanced → Help. Look through it first, it can contain your user name.
       render: text
   - type: checkboxes
     id: mods

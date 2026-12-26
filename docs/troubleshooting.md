@@ -14,26 +14,31 @@ Apple provides [full Rosetta only up to macOS 27](https://support.apple.com/en-u
 
 ## Not enough space
 
-BeamMac needs about 70 GB. To use another disk, change the storage location at the bottom of the maintenance page before you install. A later change does not move files that are already there.
+BeamMac needs about 70 GB. To use another disk, click **Change…** before you install. Later, **Settings → Storage → Move…** takes everything along.
 
 ## Steam hangs or the game does not start
 
 - Steam needs about a minute after opening BeamMac until it is logged in. The status line shows what BeamMac waits for.
-- Choose **Quit everything** on the maintenance page, open Steam from BeamMac, finish the login including Steam Guard, then click drive.
-- Update Steam on the maintenance page. BeamMac only lets it look for updates once a week.
+- Quit BeamMac, which also closes Steam, and open it again. Finish the login including Steam Guard, then click **Drive**.
+- **Settings → Advanced → Repair** loads missing parts again. Your game, mods and saves stay.
 - The log is in `~/Library/Application Support/BeamMac/data/logs/steam.log`.
 
 ## Low frame rate or stutter
 
 - Traffic costs the most. Turn it off or keep it at two or three cars.
 - Turn mirrors off. They draw the scene a second time.
+- Play in full screen or borderless. A window reacts a little later.
 - Turn off Low Power Mode in System Settings.
 - Choose a frame limit your Mac always holds.
 - Stutter during the first minutes on a new map is the shader cache filling up. It is gone on the next visit.
 
 ## Flickering or missing objects
 
-Take your mods out and test again. If DirectX 12 is on, go back to DirectX 11 under **Settings → Advanced**: 12 is a beta. Clearing the shader cache on the maintenance page is safe.
+Take your mods out and test again. If DirectX 12 is on, go back to DirectX 11 under **Settings → Advanced**: 12 is a beta. Clearing the shader cache under **Settings → Storage** is safe.
+
+## Throttle and steering feel late on the keyboard
+
+BeamNG eases key presses on purpose: full throttle takes about a third of a second. Turn on **Settings → Driving → Quick keys**.
 
 ## The controller does nothing
 
@@ -49,7 +54,7 @@ BeamMac writes its own values at every start. Change quality, mirrors, traffic a
 
 ## Remove everything
 
-Quit everything on the maintenance page. Delete BeamMac from Applications and the folder `~/Library/Application Support/BeamMac`. That folder also holds the game, your mods and your saves.
+**Settings → Storage → Uninstall…** deletes the game, Steam and everything BeamMac installed, and offers a backup of your saves first. Then move BeamMac from Applications to the Trash.
 
 ## Report a bug
 
