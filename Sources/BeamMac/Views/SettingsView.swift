@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum SettingsPage: String, CaseIterable, Identifiable {
-  case general, picture, driving, storage, advanced, about
+  case general, picture, driving, storage, updates, advanced, about
 
   var id: String { rawValue }
 
@@ -11,6 +11,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
     case .picture: "Picture"
     case .driving: "Driving"
     case .storage: "Storage"
+    case .updates: "Updates"
     case .advanced: "Advanced"
     case .about: "About"
     }
@@ -22,6 +23,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
     case .picture: "photo"
     case .driving: "steeringwheel"
     case .storage: "internaldrive"
+    case .updates: "arrow.down.circle"
     case .advanced: "wrench.and.screwdriver"
     case .about: "info.circle"
     }
@@ -51,6 +53,7 @@ struct SettingsView: View {
     case .picture: PicturePage()
     case .driving: DrivingPage()
     case .storage: StoragePage()
+    case .updates: UpdatesPage()
     case .advanced: AdvancedPage()
     case .about: AboutPage()
     }

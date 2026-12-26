@@ -152,6 +152,18 @@ struct SettingsTests {
     #expect(!UpdateService.isNewer("nightly", than: "0.2.0"))
   }
 
+  @Test func betaUsersStayOnBeta() {
+    #expect(UpdateService.Channel.initial(saved: nil, version: "0.2.0") == .stable)
+    #expect(UpdateService.Channel.initial(saved: nil, version: "0.3.0-beta.1") == .beta)
+    #expect(UpdateService.Channel.initial(saved: "stable", version: "0.3.0-beta.1") == .stable)
+  }
+
+  @Test func releaseNotesBecomeBlocks() {
+    #expect(ReleaseNotes.blocks("Intro.\n\n**App**\n- One\n**New:** text") == [
+      .paragraph("Intro."), .heading("App"), .bullet("One"), .paragraph("**New:** text"),
+    ])
+  }
+
   @Test func readsGitHubsRelease() throws {
     let json = #"{"tag_name":"v0.3.0","html_url":"https://github.com/jx-grxf/BeamMac/releases/tag/v0.3.0","draft":false}"#
     let release = try UpdateService.decoder.decode(UpdateService.Release.self, from: Data(json.utf8))

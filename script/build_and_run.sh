@@ -12,7 +12,7 @@ APP_VERSION="${BEAMMAC_VERSION:-0.2.0}"
 CONFIGURATION="${BEAMMAC_CONFIGURATION:-release}"
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-BUILD_NUMBER="$(git -C "$ROOT_DIR" rev-list --count HEAD 2>/dev/null || echo 1)"
+BUILD_NUMBER="${BEAMMAC_BUILD:-$(git -C "$ROOT_DIR" rev-list --count HEAD 2>/dev/null || echo 1)}"
 DIST_DIR="$ROOT_DIR/dist"
 APP_BUNDLE="$DIST_DIR/$APP_NAME.app"
 # Without the public key the app only points at new releases; with it, Sparkle
@@ -61,7 +61,9 @@ fi
 sparkle_keys=""
 if [[ -n "$SPARKLE_PUBLIC_KEY" ]]; then
   sparkle_keys="<key>SUPublicEDKey</key><string>$SPARKLE_PUBLIC_KEY</string>
-  <key>SUFeedURL</key><string>https://github.com/jx-grxf/BeamMac/releases/latest/download/appcast.xml</string>"
+  <key>SUFeedURL</key><string>${BEAMMAC_FEED_URL:-https://github.com/jx-grxf/BeamMac/releases/latest/download/appcast.xml}</string>"
+  # A feed on this Mac, to try an update before it is out.
+  [[ -z "${BEAMMAC_FEED_URL:-}" ]] || sparkle_keys+="<key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>"
 fi
 
 cat >"$APP_BUNDLE/Contents/Info.plist" <<PLIST

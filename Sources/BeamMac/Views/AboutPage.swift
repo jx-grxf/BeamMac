@@ -27,7 +27,6 @@ struct AboutPage: View {
           .frame(maxWidth: .infinity)
           .padding(.vertical, Theme.s3)
       }
-      Section("Updates") { updates }
       Section("What’s new") {
         ForEach(WhatsNew.items, id: \.symbol) { item in
           Label { Text(item.text) } icon: {
@@ -79,51 +78,6 @@ struct AboutPage: View {
         .quietButton()
       }
       .controlSize(.large)
-    }
-  }
-
-  @ViewBuilder
-  private var updates: some View {
-    @Bindable var service = model.updates
-    LabeledContent {
-      Button { service.act() } label: {
-        if case .available = service.status {
-          service.installsUpdates ? Text("Install…") : Text("Download")
-        } else {
-          Text("Check Now")
-        }
-      }
-      .disabled(service.status == .checking)
-    } label: {
-      Text(verbatim: "BeamMac")
-      Text(statusText(service.status))
-    }
-    LabeledContent {
-      if model.steam.engineOutdated {
-        Button("Update") { Task { await model.runSetup() } }.disabled(model.isInUse)
-      }
-    } label: {
-      Text("Wine and DXMT")
-      if model.steam.engineOutdated {
-        Text("This version of BeamMac brings newer ones.")
-      } else {
-        Text("They come with BeamMac. BeamMP updates itself before you play online.")
-      }
-    }
-    Toggle(isOn: $service.checksAutomatically) {
-      Text("Look for updates every day")
-      Text("Never while you are driving.")
-    }
-    .toggleStyle(.switch)
-  }
-
-  private func statusText(_ status: UpdateService.Status) -> LocalizedStringResource {
-    switch status {
-    case .unknown: "Not checked yet."
-    case .checking: "Checking…"
-    case .current: "You have the newest version."
-    case .available(let version, _): "Version \(version) is available."
-    case .failed: "GitHub did not answer. Try again later."
     }
   }
 }

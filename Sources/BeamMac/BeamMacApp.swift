@@ -118,5 +118,6 @@ enum ProjectLink {
   static let website = URL(string: "https://johannesgrof.me/projects/beammac")!
   static let help = URL(string: "https://github.com/jx-grxf/BeamMac/issues")!
   static let source = URL(string: "https://github.com/jx-grxf/BeamMac")!
+  static let releases = URL(string: "https://github.com/jx-grxf/BeamMac/releases/latest")!
   static let store = URL(string: "https://store.steampowered.com/app/284160/")!
 }

@@ -44,6 +44,18 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           version="${GITHUB_REF_NAME#v}"
-          gh release create "$GITHUB_REF_NAME" "dist/BeamMac-$version.dmg" dist/appcast.xml \
+          # v0.3.0-beta.1 is a pre-release: GitHub never calls it the latest one,
+          # so the stable feed does not see it.
+          kind=(--latest)
+          [[ "$version" != *-* ]] || kind=(--prerelease)
+          gh release create "$GITHUB_REF_NAME" "dist/BeamMac-$version.dmg" dist/appcast.xml "${kind[@]}" \
             --title "BeamMac $version" \
             --notes-file "docs/releases/$GITHUB_REF_NAME.md"
+      - name: Update the beta feed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view update-feed >/dev/null 2>&1 || gh release create update-feed --prerelease \
+            --target "$GITHUB_SHA" --title "Update feed" \
+            --notes "BeamMac reads this file when the beta channel is on. There is nothing to download here."
+          gh release upload update-feed dist/appcast.xml --clobber

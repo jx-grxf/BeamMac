@@ -198,6 +198,26 @@ enum Shots {
       await shoot(
         SettingsView().environment(model(dx12, name: "dx12-ready")).environment(navigation), NSSize(width: 800, height: 1000),
         "settings/advanced-dx12-\(name)", directory)
+      let notes = """
+        Smoother starts and a tidier mod list.
+
+        **Driving**
+        - The game starts about as fast as Steam lets it.
+        - The controller keeps its light color after a restart.
+
+        **Mods**
+        - Sort by size or by date.
+        """
+      let offer = UpdateService.Offer(version: "0.3.0", notes: notes, size: 5_100_000, page: ProjectLink.releases)
+      let steps: [(String, UpdateService.Step)] = [
+        ("found", .found), ("downloading", .downloading(received: 2_300_000, total: 5_100_000)), ("current", .current),
+        ("failed", .failed(text("The Internet connection appears to be offline.", "Es besteht anscheinend keine Verbindung zum Internet."))),
+      ]
+      for (file, step) in steps {
+        let service = UpdateService()
+        service.setSample(step: step, offer: offer)
+        await shoot(UpdateView().environment(service), nil, "update/update-\(file)-\(name)", directory)
+      }
       await shoot(alert: Questions.quitGame, "dialogs/quit-game-\(name)", directory)
       await shoot(alert: Questions.uninstall, "dialogs/uninstall-\(name)", directory)
       await shoot(alert: Questions.move(to: "/Volumes/Games/BeamMac"), "dialogs/move-\(name)", directory)

@@ -59,6 +59,7 @@ BeamNG.drive has no Mac version. BeamMac sets up Wine, the Metal graphics layers
 
 - A small window for driving and a full one with mods and controllers.
 - English and German, light and dark.
+- Looks for new versions when it opens and installs them with one click. A beta channel is there for the curious.
 - Back up saves, move the game to another disk, go back to the previous Wine or DXMT, remove everything.
 
 **Limits**
