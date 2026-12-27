@@ -23,6 +23,16 @@ BeamMac needs about 70 GB. To use another disk, click **Change…** before you i
 - **Settings → Advanced → Repair** loads missing parts again. Your game, mods and saves stay.
 - The log is in `~/Library/Application Support/BeamMac/data/logs/steam.log`.
 
+## Steam keeps running after BeamMac is closed
+
+Give it a minute: Steam closes by itself once your saves are in the cloud. Avoid **Force Quit**. If Steam is still there afterwards, open BeamMac again, which ends a stuck Steam, or run this in the Terminal:
+
+```sh
+/Applications/BeamMac.app/Contents/Resources/BeamMac/bin/stop --force
+```
+
+BeamMac 0.2.0 could leave Steam behind and fill the disk with `steam.log`. Update to 0.2.1, which cleans this up at its first start.
+
 ## Low frame rate or stutter
 
 - Traffic costs the most. Turn it off or keep it at two or three cars.

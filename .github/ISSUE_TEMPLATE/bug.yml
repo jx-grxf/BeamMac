@@ -18,7 +18,7 @@ body:
     attributes:
       label: BeamMac version
       description: Menu BeamMac → About BeamMac
-      placeholder: 0.2.0
+      placeholder: 0.2.1
     validations:
       required: true
   - type: input
