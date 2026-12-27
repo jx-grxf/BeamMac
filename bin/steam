@@ -1,6 +1,13 @@
 #!/usr/bin/env bash
 # Usage: bin/steam          starts Steam and shows its window (to log in, install, update)
 #        bin/steam status   prints what Steam is doing
+#        bin/steam tidy     ends what a crash left behind; a running Steam stays
+if [[ "${1:-}" == tidy ]]; then
+  source "$(dirname "$0")/../lib/common.sh"
+  source "$ROOT/lib/steam.sh"
+  tidy_steam
+  exit 0
+fi
 if [[ "${1:-}" == status ]]; then
   source "$(dirname "$0")/../lib/common.sh"
   source "$ROOT/lib/steam.sh"

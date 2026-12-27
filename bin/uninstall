@@ -22,7 +22,7 @@ fi
 
 if lock_held setup || lock_held launch; then "$ROOT/bin/cancel"; fi
 steam_scan
-if [[ -n "$SERVER_PID$STEAM_PID" ]]; then "$ROOT/bin/stop"; fi
+if [[ -n "$SERVER_PID$STEAM_PID$ORPHAN_PID" ]]; then "$ROOT/bin/stop"; fi
 
 log uninstall.removing "Removing files" "Entferne Dateien"
 for app in "$ENGINES"/*.app; do

@@ -85,7 +85,7 @@ install_dx12() {
     unpack "$archive" "$tmp" "$contents/SharedSupport/renderer/d3dmetal"
     wait_for_login
     case "$STEAM_STATE" in running|launcher|launching|question) rm -rf "$tmp"; return 1 ;; esac
-    if [[ -n "$SERVER_PID$STEAM_PID" ]]; then "$ROOT/bin/stop"; fi
+    if [[ -n "$SERVER_PID$STEAM_PID$ORPHAN_PID" ]]; then "$ROOT/bin/stop"; fi
     rm -rf "$ENGINES/d3dmetal" "$(dirname "$(engine_dir d3dmetal)")"
     mv "$tmp/$contents/SharedSupport/renderer/d3dmetal" "$ENGINES/d3dmetal"
     build_d3dmetal_engine

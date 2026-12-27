@@ -229,7 +229,9 @@ wine_env() {
   local backend="$1"
   export WINEPREFIX="$PREFIX"
   # Errors stay on: they are rare, and without them a crash leaves no trace.
-  export WINEDEBUG="${WINEDEBUG:-fixme-all}"
+  # Not MSync's: a process that lost its wineserver repeats them without end,
+  # about 30 MB of log per second.
+  export WINEDEBUG="${WINEDEBUG:-fixme-all,err-msync}"
   # The engine binaries have no rpath; Sikarugir's launcher resolves its
   # dylibs the same way. Calling wine through /usr/bin/arch would strip this.
   export DYLD_FALLBACK_LIBRARY_PATH="$ENGINES/frameworks:$ENGINES/frameworks/GStreamer.framework/Libraries:/usr/lib"
