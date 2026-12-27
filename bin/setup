@@ -313,7 +313,7 @@ end_steam_first() {
   steam_scan
   [[ -z "$GAME_PID" ]] || die setup.game-running "BeamNG is running. Close it first, then try again." \
     "BeamNG läuft noch. Beende es und versuch es dann noch einmal."
-  if [[ -n "$SERVER_PID$STEAM_PID" ]]; then "$ROOT/bin/stop"; fi
+  if [[ -n "$SERVER_PID$STEAM_PID$ORPHAN_PID" ]]; then "$ROOT/bin/stop"; fi
 }
 
 check_mac

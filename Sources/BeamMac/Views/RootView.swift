@@ -6,7 +6,7 @@ struct RootView: View {
 
   /// Setup and everything that stops the game from being there belong to the
   /// small view; there is nothing to manage yet.
-  private var isExpanded: Bool { navigation.isExpanded && !model.stage.isSetup && model.isLoaded }
+  private var isExpanded: Bool { navigation.isExpanded && !model.stage.isSetup && model.isLoaded && !model.isTidying }
 
   var body: some View {
     Group {
@@ -19,6 +19,8 @@ struct RootView: View {
         .frame(width: 480, height: 320)
       } else if !model.isLoaded {
         ProgressView().controlSize(.small).frame(width: 480, height: 320)
+      } else if model.isTidying {
+        TidyingView()
       } else if isExpanded {
         WorkspaceView()
       } else {
@@ -40,6 +42,29 @@ struct RootView: View {
     .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
       Task { await model.reloadMods() }
     }
+  }
+}
+
+/// The first start after an update, while BeamMac repairs what the last version
+/// left behind.
+private struct TidyingView: View {
+  var body: some View {
+    VStack(spacing: Theme.s5) {
+      AppIcon(size: 72)
+      VStack(spacing: Theme.s1) {
+        Text("Tidying up after the update").font(.headline)
+        Text("BeamMac ends a stuck Steam and clears oversized logs. Your game, mods and saves stay.")
+          .foregroundStyle(.secondary)
+          .multilineTextAlignment(.center)
+          .fixedSize(horizontal: false, vertical: true)
+      }
+      ProgressView().controlSize(.small)
+    }
+    .padding(Theme.s6)
+    .frame(width: 480, height: 320)
+    .accessibilityElement(children: .combine)
+    .navigationTitle(Text(verbatim: "BeamMac"))
+    .toolbarBackground(.hidden, for: .windowToolbar)
   }
 }
 

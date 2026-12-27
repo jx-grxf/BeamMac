@@ -10,24 +10,27 @@ force=""
 [[ "${1:-}" == --force ]] && force=1
 
 while lock_held stop; do sleep 0.5; done
+# A Steam that has only just been started has no saves to upload, and it does
+# not listen before it is up. Later "starting" can also mean a lost connection.
+steam_state
+if [[ "$STEAM_STATE" == starting ]] && (( $(stamp_age "$(cat "$STEAM_STARTED" 2>/dev/null)") < STEAM_LIMIT_START )); then force=1; fi
 take_lock stop
+# Force-quitting BeamMac makes macOS end its other processes as well. Without
+# this script Steam would be left behind, spinning on a full core. A handler
+# and not '', which the Wine processes started here would inherit.
+trap : TERM HUP
 # A start that is still waiting would take the end for a crash and bring Steam
 # back. bin/beamng itself calls this script to restart Steam.
-if [[ "$(lock_owner launch || true)" != "$PPID" ]]; then end_script launch || true; fi
-
-# A Wine process whose server died keeps spinning on a full core, and neither
-# wineserver -k nor SIGTERM reaches it. Its working directory still points
-# into the prefix. Steam can be there twice, once under its Mac path and once
-# under the Windows one, and a survivor writes gigabytes of errors into the log.
-kill_orphans() {
-  local pid found=""
-  for pid in $(pgrep -f '^[A-Z]:\\|/drive_c/.*[Ss]team\.exe' || true); do
-    in_prefix "$pid" || continue
-    kill -9 "$pid" 2>/dev/null && found=1
-  done
-  [[ -n "$found" ]] && log stop.orphans "Ended stuck Wine processes" "Hängende Wine-Prozesse beendet"
-  return 0
-}
+if [[ "$(lock_owner launch || true)" != "$PPID" ]]; then
+  if end_script launch; then
+    # Its Steam may be on the way without showing up as a process yet.
+    for _ in 1 2 3 4 5 6; do
+      steam_scan
+      [[ -z "$STEAM_PID" ]] || break
+      sleep 0.5
+    done
+  fi
+fi
 
 # wait_gone <variable> <seconds>: until steam_scan no longer finds the process.
 wait_gone() {

@@ -120,6 +120,7 @@ enum Shots {
       ("engine-update", with(base) { $0.steam.engineOutdated = true }),
       ("disk-missing", with(fresh) { $0.diskMissing = true }),
       ("moving", with(base) { $0.activity = .move(0.37) }),
+      ("tidying", base),
     ]
   }
 
@@ -131,7 +132,7 @@ enum Shots {
     model.setSample(
       facts, storage: StorageUsage(
         game: 58_200_000_000, mods: 2_350_000_000, shaders: 1_100_000_000, downloads: 262_000_000, support: 3_400_000_000),
-      hasPreviousEngine: true)
+      hasPreviousEngine: true, isTidying: name == "tidying")
     model.updates.setSample(
       name == "app-update" ? .available(version: "0.3.0", page: ProjectLink.source) : .current)
     let hasGame = facts.gameInstalled

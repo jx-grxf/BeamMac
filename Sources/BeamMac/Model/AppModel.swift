@@ -35,6 +35,10 @@ final class AppModel {
   private var failedActivity: Activity?
   /// Until the first look at the disk nothing is known, and the setup would flash up.
   private(set) var isLoaded = false
+  /// The first start of a new version repairs what the last one left behind,
+  /// and the window waits for it.
+  private(set) var isTidying = false
+  private static let tidiedKey = "tidiedVersion"
   /// Set for pictures: nothing may replace the sample data with the real files.
   private var isSample = false
 
@@ -165,8 +169,15 @@ final class AppModel {
     polling = Task { [weak self] in
       await self?.refresh()
       await self?.reloadMods()
-      await self?.startSteamInBackground()
+      var isPrepared = false
       while !Task.isCancelled {
+        // After an update or a quick restart the last Steam is still closing.
+        if !isPrepared, self?.steam.state != .stopping {
+          isPrepared = true
+          await self?.tidyUp()
+          self?.finishTidying()
+          await self?.startSteamInBackground()
+        }
         await self?.refresh()
         await self?.superviseBackgroundStart()
         try? await Task.sleep(for: .seconds(self?.steam.state == .running ? 5 : 3))
@@ -217,6 +228,7 @@ final class AppModel {
     d3dmetalVersion = state.d3dmetal
     dxmtVersion = state.dxmt
     watchDX12()
+    if !isLoaded { beginTidying() }
     isLoaded = true
     announce()
   }
@@ -345,8 +357,41 @@ final class AppModel {
     // A script may still be waiting for the login; bin/stop ends it as well.
     guard let home, transfer == nil else { return }
     switch steam.state {
-    case .starting, .login, .ready, .stuck: runner.launch(script: home.script("stop"), home: home.root)
-    default: break
+    case .starting, .login, .ready, .stuck: break
+    // The background start is at work, and the last look at Steam was before it.
+    case .off where activity == nil && runner.isBusy: break
+    default: return
+    }
+    runner.launch(script: home.script("stop"), home: home.root)
+  }
+
+  /// A Steam that lost its wineserver, for example when BeamMac was force-quit,
+  /// spins on a full core until somebody ends it.
+  private func tidyUp() async {
+    guard let home, steamInstalled, steam.state == .off, activity == nil, !runner.isBusy else { return }
+    await runner.run("Clean up", script: home.script("steam"), arguments: ["tidy"], home: home.root)
+    if activity == nil { runner.clearFailure() }
+  }
+
+  private func beginTidying() {
+    guard UserDefaults.standard.string(forKey: Self.tidiedKey) != UpdateService.version else { return }
+    // Nothing to repair before the setup.
+    guard steamInstalled else { return finishTidying() }
+    isTidying = true
+    Task {
+      // A Steam that takes its time to close is no reason to lock the window.
+      try? await Task.sleep(for: .seconds(20))
+      isTidying = false
+    }
+  }
+
+  private func finishTidying() {
+    UserDefaults.standard.set(UpdateService.version, forKey: Self.tidiedKey)
+    guard isTidying else { return }
+    Task {
+      // Long enough to read; it is usually done at once.
+      try? await Task.sleep(for: .seconds(1.5))
+      isTidying = false
     }
   }
 
@@ -636,7 +681,8 @@ final class AppModel {
 
   #if DEBUG
     /// Fills the model for pictures. Never together with `startPolling`.
-    func setSample(_ facts: Facts, storage: StorageUsage?, hasPreviousEngine: Bool) {
+    func setSample(_ facts: Facts, storage: StorageUsage?, hasPreviousEngine: Bool, isTidying: Bool = false) {
+      self.isTidying = isTidying
       steam = facts.steam
       diskMissing = facts.diskMissing
       rosettaInstalled = facts.rosetta

@@ -180,7 +180,7 @@ ensure_steam() {
     running|launcher|launching|question|login) return 0 ;;
     off)
       # Leftovers without a Steam, such as the wineserver of a crashed one.
-      [[ -n "$SERVER_PID" ]] && stop_steam --force
+      [[ -n "$SERVER_PID$ORPHAN_PID" ]] && stop_steam --force
       start_fresh_steam; return 0 ;;
     stopping) while lock_held stop; do sleep 0.5; done; ensure_steam; return ;;
     stuck) repair "$STEAM_PHASE"; return ;;

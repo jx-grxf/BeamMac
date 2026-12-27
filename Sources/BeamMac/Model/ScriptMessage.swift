@@ -101,6 +101,8 @@ enum ScriptStatus: String, CaseIterable, Sendable {
   case steamRepair = "steam.repair"
   case steamRestartSettings = "steam.restart-settings"
   case steamCheckingUpdates = "steam.checking-updates"
+  /// Only from `bin/steam tidy`.
+  case steamLogEmptied = "steam.log-emptied"
   /// backend
   case steamStarting = "steam.starting"
   case launchAsking = "launch.asking"

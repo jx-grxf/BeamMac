@@ -55,6 +55,9 @@ said() { grep -aq "^@beammac	[a-z]*	$1	.*${2:-}" "$WORK/out"; }
 never_said() { ! said "$@"; }
 happened() { [[ "$(grep -c "^$1" "$FAKE/events")" == "$2" ]]; }
 fails_with() { ! drive "${@:2}" && said "$1"; }
+no_steam() { [[ "$(ps -axww -o command= | grep -c "^$STEAM/steam.exe")" == 0 ]]; }
+# What macOS leaves behind after BeamMac was force-quit.
+lose_server() { pkill -9 -f "^$BEAMMAC_HOME/engines/.*wineserver$"; sleep 0.3; }
 one_steam() { [[ "$(ps -axo command= | grep -c "^$STEAM/steam.exe")" == 1 ]]; }
 
 if scenario "A cold start reaches the game" "ok" "ok"; then
@@ -330,6 +333,59 @@ d3dmetal_engine() {
   plutil -create xml1 "$resources/Info.plist"
   plutil -insert CFBundleShortVersionString -string "$1" "$resources/Info.plist"
 }
+
+if scenario "A Steam without its wineserver" "ok ok ok" "ok"; then
+  drive --background; reaches ready
+  lose_server
+  check "is not ready" state_is off
+  check "stops" stop
+  check "nothing is left" no_steam
+  drive --background; reaches ready
+  lose_server
+  check "drives anyway" drive
+  check "with one new Steam" one_steam
+fi
+
+if scenario "Tidying up after a crash" "ok ok" "ok"; then
+  tidy() { STEAM_LOG_LIMIT=1000 /bin/bash "$ROOT/bin/steam" tidy >"$WORK/out" 2>&1; }
+  fill() { head -c 5000 /dev/zero >>"$BEAMMAC_HOME/data/logs/steam.log"; }
+  log_size() { stat -f %z "$BEAMMAC_HOME/data/logs/steam.log"; }
+  drive --background; reaches ready
+  fill
+  check "leaves a running Steam alone" tidy
+  check "  it is still ready" state_is ready
+  check "  and so is its log" test "$(log_size)" -ge 5000
+  lose_server
+  check "ends one without a wineserver" tidy
+  check "  nothing is left" no_steam
+  check "  the log is empty" test "$(log_size)" == 0
+fi
+
+if scenario "Stopping while Steam is still starting" "network ok" "ok"; then
+  drive --background; reaches starting
+  began=$SECONDS
+  check "stops" stop
+  check "without waiting for an answer" test $((SECONDS - began)) -lt 4
+  check "nothing is left" no_steam
+  # The app quits seconds after it was opened.
+  /bin/bash "$ROOT/bin/beamng" --background >/dev/null 2>&1 & starter=$!
+  sleep 0.7
+  check "stops the start itself" stop
+  wait "$starter" 2>/dev/null
+  sleep 1
+  check "no Steam comes up later" no_steam
+fi
+
+if scenario "The stop goes on when macOS ends it with BeamMac" "ok" "ok"; then
+  drive --background; reaches ready
+  touch "$FAKE/ignore-shutdown"
+  /bin/bash "$ROOT/bin/stop" >"$WORK/out" 2>&1 & stopper=$!
+  sleep 1
+  kill -TERM "$stopper"; lose_server
+  wait "$stopper"
+  check "says that it is done" said stop.done
+  check "nothing is left" no_steam
+fi
 
 if scenario "DirectX 12 and back" "ok ok ok" "ok ok ok"; then
   d3dmetal_engine 4.0b4

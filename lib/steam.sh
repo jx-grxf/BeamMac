@@ -46,7 +46,7 @@ stamp_age() {
 # True if the process runs in our Wine and not in CrossOver's, say. The game may
 # sit in a Steam library on another disk; its Wine libraries are still ours.
 is_ours() {
-  in_prefix "$1" || LC_ALL=en_US.UTF-8 lsof -a -p "$1" -d txt -Fn 2>/dev/null | grep -F "n$ENGINES/" >/dev/null
+  [[ "$(LC_ALL=en_US.UTF-8 ps -ww -o command= -p "$1" 2>/dev/null)" == "$PREFIX"/* ]] || in_prefix "$1" || LC_ALL=en_US.UTF-8 lsof -a -p "$1" -d txt -Fn 2>/dev/null | grep -F "n$ENGINES/" >/dev/null
 }
 
 in_prefix() {
@@ -55,11 +55,13 @@ in_prefix() {
 
 # Sets STEAM_PID, GAME_PID, LAUNCHER_PID, BEAMMP_PID, SERVER_PID and
 # STEAM_WINDOW_PIDS (every process that may own one of Steam's windows).
+# ORPHAN_PID is a Steam whose wineserver is gone: it never answers again, but
+# its logs still say that it is logged in.
 # ps escapes everything beyond ASCII without a UTF-8 locale.
 steam_scan() {
   local pid command dir
   dir="$(steam_dir)"
-  STEAM_PID="" GAME_PID="" LAUNCHER_PID="" BEAMMP_PID="" SERVER_PID="" STEAM_WINDOW_PIDS=""
+  STEAM_PID="" GAME_PID="" LAUNCHER_PID="" BEAMMP_PID="" SERVER_PID="" STEAM_WINDOW_PIDS="" ORPHAN_PID=""
   while read -r pid command; do
     case "$command" in
       # A second steam.exe that only hands something to the first one.
@@ -78,8 +80,40 @@ steam_scan() {
     esac
   # The filter is there for speed: the app asks every few seconds.
   done < <(LC_ALL=en_US.UTF-8 ps -axww -o pid=,command= | LC_ALL=C grep -aE '[Ss]team|BeamNG|BeamMP')
-  [[ -n "$SERVER_PID" ]] || { GAME_PID=""; LAUNCHER_PID=""; BEAMMP_PID=""; }
+  if [[ -z "$SERVER_PID" ]]; then
+    ORPHAN_PID="$STEAM_PID"
+    STEAM_PID="" GAME_PID="" LAUNCHER_PID="" BEAMMP_PID="" STEAM_WINDOW_PIDS=""
+  fi
   STEAM_WINDOW_PIDS="${STEAM_PID}${STEAM_WINDOW_PIDS}"
+}
+
+# A Wine process whose server died keeps spinning on a full core, and neither
+# wineserver -k nor SIGTERM reaches it. Steam can be there twice, once under its Mac path and once
+# under the Windows one, and a survivor writes gigabytes of errors into the log.
+kill_orphans() {
+  local pid found=""
+  for pid in $(pgrep -f '^[A-Z]:\\|/drive_c/.*[Ss]team\.exe' || true); do
+    is_ours "$pid" || continue
+    kill -9 "$pid" 2>/dev/null && found=1
+  done
+  [[ -n "$found" ]] && log stop.orphans "Ended stuck Wine processes" "Hängende Wine-Prozesse beendet"
+  return 0
+}
+
+# What a crash or a forced quit left behind: processes without a wineserver, and
+# the log they filled. BeamMac 0.2.0 could write gigabytes that way.
+STEAM_LOG_LIMIT="${STEAM_LOG_LIMIT:-50000000}"
+
+tidy_steam() {
+  local file="$DATA/logs/steam.log"
+  if lock_held setup || lock_held launch || lock_held stop; then return 0; fi
+  steam_scan
+  [[ -z "$SERVER_PID" ]] || return 0
+  kill_orphans
+  if [[ -f "$file" ]] && (( $(stat -f %z "$file") > STEAM_LOG_LIMIT )); then
+    : >"$file"
+    log steam.log-emptied "Emptied an oversized log" "Zu großes Protokoll geleert"
+  fi
 }
 
 # The end of one of Steam's logs, from <since> on. Nothing before the first
