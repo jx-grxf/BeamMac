@@ -4750,6 +4750,26 @@
           }
         }
       }
+    },
+    "Tidying up after the update": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufräumen nach dem Update"
+          }
+        }
+      }
+    },
+    "BeamMac ends a stuck Steam and clears oversized logs. Your game, mods and saves stay.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BeamMac beendet ein hängendes Steam und leert zu große Protokolle. Spiel, Mods und Spielstände bleiben."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
