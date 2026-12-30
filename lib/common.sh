@@ -12,6 +12,9 @@ if [[ -z "${BEAMMAC_HOME:-}" ]]; then
     BEAMMAC_HOME="$HOME/Library/Application Support/BeamMac"
   fi
 fi
+# The wineserver shows up in ps under its real path. With a link in here
+# steam_scan would miss it and take a healthy Steam for a crashed one.
+if [[ -d "$BEAMMAC_HOME" ]]; then BEAMMAC_HOME="$(cd "$BEAMMAC_HOME" && pwd -P)"; fi
 DOWNLOADS="$BEAMMAC_HOME/downloads"
 ENGINES="$BEAMMAC_HOME/engines"
 DATA="$BEAMMAC_HOME/data"

@@ -120,7 +120,8 @@ esac
 case "${1:-} ${*:2}" in
   *team.exe*-applaunch*|*team.exe*-shutdown*|*team.exe*steam://*|taskkill*) echo "$*" >>"$FAKE/inbox" ;;
   *team.exe*)
-    idle_as "$BEAMMAC_HOME/engines/BeamNG.app/Contents/lib/wine/../../bin/wineserver"
+    # Under its real path, like the one Wine starts.
+    idle_as "$(cd "$BEAMMAC_HOME/engines" && pwd -P)/BeamNG.app/Contents/lib/wine/../../bin/wineserver"
     echo $$ >>"$FAKE/pids"
     : >"$FAKE/inbox"
     exec -a "$1" /bin/bash "$0" --client ;;

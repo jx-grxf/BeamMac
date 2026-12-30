@@ -90,6 +90,19 @@ if scenario "A running Steam takes the next launch without a restart" "ok" "ok";
   check "still the first Steam" happened start 1
 fi
 
+if scenario "A data folder behind a link" "ok ok" "ok"; then
+  home="$BEAMMAC_HOME"
+  ln -s "$home" "$home-link"
+  export BEAMMAC_HOME="$home-link"
+  check "background start" drive --background
+  check "ready" reaches ready
+  check "a second one finds it" drive --background
+  check "still the first Steam" happened start 1
+  check "stops" stop
+  check "off after" state_is off
+  export BEAMMAC_HOME="$home"
+fi
+
 if scenario "A BeamNG in another Wine app is not ours" "ok" "ok"; then
   drive --background; reaches ready
   (cd / && exec -a 'C:\Games\BeamNG.drive\Bin64\BeamNG.drive.x64.exe' cat <>"$FAKE/idle" >/dev/null 2>&1) & other=$!
